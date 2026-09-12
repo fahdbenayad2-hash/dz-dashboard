@@ -63,3 +63,10 @@ it('rejects invalid provider resources before transmitting identity', async () =
   await expect(fetchSheet('Orders', 'synthetic-vercel-token')).rejects.toThrow('SHEETS_NOT_CONFIGURED');
   expect(fetcher).not.toHaveBeenCalled();
 });
+
+it('overlays recent rows by order id while preserving historical rows', async () => {
+  const { mergeRows } = await import('./sheets');
+  const row = (id: number, status: string) => ({ c: [{ v: id }, { v: status }] });
+  expect(mergeRows([row(2, 'new')], [row(2, 'old'), row(1, 'history')]))
+    .toEqual([row(2, 'new'), row(1, 'history')]);
+});

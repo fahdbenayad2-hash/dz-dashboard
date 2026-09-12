@@ -116,7 +116,10 @@ after obsolete sheets have already been removed.
 
 On 2026-09-12 a live read-only limit probe showed that Orders accepts 50 rows per
 request, while Tracking accepts 50, 100, 200, and 500 rows. Production therefore
-uses `DZ_TRACKING_BATCH=500`. Run `dzInstallSyncTrigger` once to replace older
-`dzSyncTick` clocks with one 30-minute clock (or set the validated
-`DZ_SYNC_INTERVAL_MINUTES` to 15). The 30-minute default keeps the consumer Apps
-Script daily runtime below the likely quota while cutting the previous one-hour lag.
+uses `DZ_TRACKING_BATCH=500`. A complete live generation still took more than three
+minutes because Orders remains capped at 50 rows. `dzInstallSyncTriggers` therefore
+runs the full historical publication every two hours and a small recent overlay every
+10 minutes. The overlay fetches the newest 150 Orders and 1,000 Tracking records;
+the server merges those rows by order ID ahead of the historical generation. This
+keeps new orders and changed delivery states current without spending the consumer
+Apps Script daily runtime quota on 48 full generations.

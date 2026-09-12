@@ -125,16 +125,71 @@ function dzMergeRows_(fresh, archive) {
  * Installs the single production trigger after removing older dzSyncTick clocks.
  * The live Octomatic probe accepts 500 Tracking rows but caps Orders at 50.
  */
-function dzInstallSyncTrigger() {
+function dzInstallSyncTriggers() {
   var props = PropertiesService.getScriptProperties();
-  var minutes = Number(props.getProperty('DZ_SYNC_INTERVAL_MINUTES') || 30);
-  if ([15, 30].indexOf(minutes) === -1) throw new Error('INVALID_SYNC_INTERVAL');
   ScriptApp.getProjectTriggers().forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'dzSyncTick') ScriptApp.deleteTrigger(trigger);
+    if (['dzSyncTick', 'dzFastSyncTick'].indexOf(trigger.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(trigger);
   });
   props.setProperty('DZ_TRACKING_BATCH', '500');
-  ScriptApp.newTrigger('dzSyncTick').timeBased().everyMinutes(minutes).create();
-  console.log('SYNC_TRIGGER_INSTALLED minutes=' + minutes + ' trackingBatch=500');
+  ScriptApp.newTrigger('dzSyncTick').timeBased().everyHours(2).create();
+  ScriptApp.newTrigger('dzFastSyncTick').timeBased().everyMinutes(10).create();
+  console.log('SYNC_TRIGGERS_INSTALLED fullHours=2 recentMinutes=10 trackingBatch=500');
+}
+
+function dzFastSyncTick() {
+  var lock = LockService.getDocumentLock();
+  if (!lock || !lock.tryLock(1000)) return;
+  try {
+    var spreadsheetId = SpreadsheetApp.getActiveSpreadsheet().getId();
+    var sheetIds = dzEnsureSheetIds_(spreadsheetId, ['RecentOrders', 'RecentTracking', 'RecentStatus']);
+    var requests = [], generation = Utilities.getUuid();
+    [{ name: 'Orders', pages: 3, limit: 50 }, { name: 'Tracking', pages: 2, limit: 500 }].forEach(function (source) {
+      var endpoint = source.name === 'Orders' ? CONFIG.ORDERS_ENDPOINT : CONFIG.TRACKING_ENDPOINT;
+      var rows = [], seen = Object.create(null);
+      for (var page = 0; page < source.pages; page++) {
+        var response = apiGet_(endpoint, { offset: page, limit: source.limit });
+        response.data.forEach(function (item) {
+          var row = dzMapRow_(source.name, item), id = String(row[0]);
+          if (!seen[id]) { seen[id] = true; rows.push(row); }
+        });
+        if (response.data.length < source.limit) break;
+      }
+      var sheetId = sheetIds['Recent' + source.name];
+      var headers = (source.name === 'Orders' ? CONFIG.ORDERS_HEADERS : CONFIG.TRACKING_HEADERS).concat(['ItemsRaw']);
+      var values = [headers].concat(rows);
+      requests.push({ updateSheetProperties: { properties: { sheetId: sheetId, hidden: true, gridProperties: { rowCount: values.length, columnCount: 11 } }, fields: 'hidden,gridProperties.rowCount,gridProperties.columnCount' } });
+      requests.push({ updateCells: { start: { sheetId: sheetId, rowIndex: 0, columnIndex: 0 }, rows: values.map(dzUpdateRow_), fields: 'userEnteredValue' } });
+    });
+    var statusId = sheetIds.RecentStatus;
+    var statusValues = [['Generation', 'CompletedAt', 'Status'], [generation, new Date().toISOString(), 'completed']];
+    requests.push({ updateSheetProperties: { properties: { sheetId: statusId, hidden: true, gridProperties: { rowCount: 2, columnCount: 3 } }, fields: 'hidden,gridProperties.rowCount,gridProperties.columnCount' } });
+    requests.push({ updateCells: { start: { sheetId: statusId, rowIndex: 0, columnIndex: 0 }, rows: statusValues.map(dzUpdateRow_), fields: 'userEnteredValue' } });
+    Sheets.Spreadsheets.batchUpdate({ requests: requests }, spreadsheetId);
+    console.log('FAST_SYNC_COMPLETED generation=' + generation);
+  } finally { lock.releaseLock(); }
+}
+
+function dzEnsureSheetIds_(spreadsheetId, names) {
+  var result = Object.create(null);
+  var metadata = Sheets.Spreadsheets.get(spreadsheetId, { fields: 'sheets.properties' });
+  (metadata.sheets || []).forEach(function (sheet) {
+    if (names.indexOf(sheet.properties.title) !== -1) result[sheet.properties.title] = sheet.properties.sheetId;
+  });
+  var missing = names.filter(function (name) { return result[name] === undefined; });
+  if (missing.length) {
+    var created = Sheets.Spreadsheets.batchUpdate({ requests: missing.map(function (name) { return { addSheet: { properties: { title: name, hidden: true, gridProperties: { rowCount: 1, columnCount: 11 } } } }; }) }, spreadsheetId);
+    (created.replies || []).forEach(function (reply) {
+      if (reply.addSheet) result[reply.addSheet.properties.title] = reply.addSheet.properties.sheetId;
+    });
+  }
+  names.forEach(function (name) { if (result[name] === undefined) throw new Error('RECENT_SHEET_SETUP_FAILED'); });
+  return result;
+}
+
+function dzUpdateRow_(row) {
+  return { values: row.map(function (value) {
+    return { userEnteredValue: typeof value === 'number' ? { numberValue: value } : { stringValue: String(value === null || value === undefined ? '' : value) } };
+  }) };
 }
 
 function dzStageName_(name, targetPrefix) {
