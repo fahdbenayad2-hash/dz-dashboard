@@ -8,18 +8,30 @@ type SheetRows = { c: { v: unknown; f?: string }[] | null }[];
 type PublishedData = { Orders: SheetRows; Tracking: SheetRows; generation: string; completedAt: string };
 let pending: Promise<PublishedData> | null = null;
 let validUntil = 0;
-export function resetDataCache() { pending = null; validUntil = 0; }
+let previous: PublishedData | null = null;
+export function resetDataCache() { pending = null; previous = null; validUntil = 0; }
 export function readPublishedData(): Promise<PublishedData> {
   if (pending && Date.now() < validUntil) return pending;
-  validUntil = Date.now() + 30000;
-  const request = fetch('/api/data', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(30000) })
+  validUntil = Infinity;
+  const cached = previous;
+  const headers = new Headers({ 'x-dz-format': 'rows' });
+  if (cached) headers.set('x-dz-version', cached.generation);
+  const request = fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(90000) })
     .then(async response => {
+      if (response.status === 204 && cached) return cached;
       if (!response.ok) throw new Error('Sheet request failed');
       const data = await response.json();
       if (!Array.isArray(data.Orders) || !Array.isArray(data.Tracking) || typeof data.generation !== 'string' || typeof data.completedAt !== 'string') throw new Error('Invalid sheet response');
-      validUntil = Date.now() + 2000;
+      if (data.format === 'rows') {
+        const decode = (rows: unknown[][]) => rows.map(row => ({ c: row.map(v => ({ v })) }));
+        data.Orders = decode(data.Orders);
+        data.Tracking = decode(data.Tracking);
+      }
       return data as PublishedData;
-    }).catch(error => { if (pending === request) resetDataCache(); throw error; });
+    }).then(data => {
+      if (pending === request) { previous = data; validUntil = Date.now() + 2000; }
+      return data;
+    }).catch(error => { if (pending === request) pending = null; throw error; });
   pending = request;
   return request;
 }

@@ -6,6 +6,24 @@ beforeEach(() => {
   vi.stubEnv('SHEET_ID', 'synthetic-sheet');
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+it('skips unchanged archives and ignores an older recent snapshot', async () => {
+  const { fetchPublishedSheets } = await import('./sheets');
+  const reads: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    const auth = authResponse(url, options);
+    if (auth) return auth;
+    reads.push(url);
+    const recent = url.includes('Recent');
+    return Response.json({ values: [[], url.includes('Status')
+      ? [recent ? 'fast' : 'full', recent ? '2026-12-13' : '2026-12-14', 'completed']
+      : [1, recent ? 'pending' : 'delivered']] });
+  });
+  expect(await fetchPublishedSheets('synthetic-vercel-token', 'full')).toBeNull();
+  expect(reads.every(url => url.includes('Status'))).toBe(true);
+  const data = await fetchPublishedSheets('synthetic-vercel-token');
+  expect(data?.Tracking[0].c?.[1].v).toBe('delivered');
+  expect(data?.generation).toBe('full');
+});
 function authResponse(url: string, options: RequestInit) {
   if (url.includes('sts.googleapis.com')) {
     const input = JSON.parse(options.body as string);

@@ -45,31 +45,40 @@ export async function fetchSheet(sheet: string, oidcToken?: string): Promise<She
   return (result.values || []).slice(1).map((row: unknown[]) => ({ c: row.map(v => ({ v })) }));
 }
 
-export async function fetchPublishedSheets(oidcToken?: string) {
+export async function fetchPublishedSheets(oidcToken?: string, knownVersion?: string) {
   const before = await fetchSheet('SyncStatus', oidcToken);
   const generation = before[0]?.c?.[0]?.v;
   const completedAt = before[0]?.c?.[1]?.v;
   if (typeof generation !== 'string' || !generation || before[0]?.c?.[2]?.v !== 'completed') throw new Error('NO_COMPLETED_GENERATION');
-  const [orders, tracking] = await Promise.all([fetchSheet('Orders', oidcToken), fetchSheet('Tracking', oidcToken)]);
-  const after = await fetchSheet('SyncStatus', oidcToken);
+  if (!Number.isFinite(Date.parse(String(completedAt)))) throw new Error('NO_COMPLETED_GENERATION');
+  const recent = await fetchSheet('RecentStatus', oidcToken).catch(() => []);
+  const stamp = recent[0]?.c;
+  const fresh = stamp?.[2]?.v === 'completed' && stamp[0]?.v &&
+    Date.parse(String(stamp[1]?.v)) > Date.parse(String(completedAt));
+  const version = fresh ? generation + ':' + stamp[0].v : generation;
+  if (version === knownVersion) return null;
+
+  const [orders, tracking, overlay] = await Promise.all([
+    fetchSheet('Orders', oidcToken), fetchSheet('Tracking', oidcToken),
+    fresh ? Promise.all([fetchSheet('RecentOrders', oidcToken), fetchSheet('RecentTracking', oidcToken)])
+      .catch(() => null) : null,
+  ]);
+  const [after, recentAfter] = await Promise.all([
+    fetchSheet('SyncStatus', oidcToken),
+    overlay ? fetchSheet('RecentStatus', oidcToken).catch(() => []) : [],
+  ]);
   if (after[0]?.c?.[0]?.v !== generation || after[0]?.c?.[2]?.v !== 'completed') throw new Error('GENERATION_CHANGED_RETRY');
-  let overlay: { orders: SheetRow[]; tracking: SheetRow[]; generation: string; completedAt: string } | null = null;
-  try {
-    const recentBefore = await fetchSheet('RecentStatus', oidcToken);
-    const recentGeneration = String(recentBefore[0]?.c?.[0]?.v || '');
-    const recentCompletedAt = String(recentBefore[0]?.c?.[1]?.v || '');
-    if (recentGeneration && recentBefore[0]?.c?.[2]?.v === 'completed') {
-      const [recentOrders, recentTracking] = await Promise.all([fetchSheet('RecentOrders', oidcToken), fetchSheet('RecentTracking', oidcToken)]);
-      const recentAfter = await fetchSheet('RecentStatus', oidcToken);
-      if (recentAfter[0]?.c?.[0]?.v !== recentGeneration || recentAfter[0]?.c?.[2]?.v !== 'completed') throw new Error('RECENT_GENERATION_CHANGED');
-      overlay = { orders: recentOrders, tracking: recentTracking, generation: recentGeneration, completedAt: recentCompletedAt };
-    }
-  } catch { overlay = null; }
-  const newest = overlay && Date.parse(overlay.completedAt) > Date.parse(String(completedAt)) ? overlay.completedAt : String(completedAt);
-  return { Orders: mergeRows(overlay?.orders || [], orders), Tracking: mergeRows(overlay?.tracking || [], tracking), generation: overlay ? generation + ':' + overlay.generation : generation, completedAt: newest };
+  const stable = overlay && recentAfter[0]?.c?.[0]?.v === stamp?.[0]?.v && recentAfter[0]?.c?.[2]?.v === 'completed';
+  return {
+    Orders: mergeRows(stable ? overlay[0] : [], orders),
+    Tracking: mergeRows(stable ? overlay[1] : [], tracking),
+    generation: stable ? version : generation,
+    completedAt: stable ? String(stamp?.[1]?.v) : String(completedAt),
+  };
 }
 export async function fetchPublishedSheet(sheet: string, oidcToken?: string) {
   const data = await fetchPublishedSheets(oidcToken);
+  if (!data) throw new Error('NO_COMPLETED_GENERATION');
   if (sheet === 'Orders' || sheet === 'Tracking') return data[sheet];
   throw new Error('UNKNOWN_SHEET');
 }
