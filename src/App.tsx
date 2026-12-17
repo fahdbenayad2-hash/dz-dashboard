@@ -20,6 +20,7 @@ const Agents = lazy(() => retryImport(() => import('@/pages/Agents'), 'agents').
 const Orders = lazy(() => retryImport(() => import('@/pages/Orders'), 'orders').then(module => ({ default: module.Orders })));
 const Tracking = lazy(() => retryImport(() => import('@/pages/Tracking'), 'tracking').then(module => ({ default: module.Tracking })));
 const RiskCenter = lazy(() => retryImport(() => import('@/pages/RiskCenter'), 'risk').then(module => ({ default: module.RiskCenter })));
+const QuickSearch = lazy(() => retryImport(() => import('@/components/search/QuickSearch'), 'quick-search').then(module => ({ default: module.QuickSearch })));
 const Returns = lazy(() => retryImport(() => import('@/pages/Returns'), 'returns').then(module => ({ default: module.Returns })));
 const Reports = lazy(() => retryImport(() => import('@/pages/Reports'), 'reports').then(module => ({ default: module.Reports })));
 const NotificationSettings = lazy(() => retryImport(() => import('@/features/analytics/NotificationSettings'), 'notifications').then(module => ({ default: module.NotificationSettings })));
@@ -112,6 +113,14 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
   const { trackingOrders, trackingLoading, lastUpdated: trackingUpdated, refresh: refreshTracking, refreshing: trackingRefreshing, error: trackingError } = useTrackingData();
   const sync = useRemoteData(fetchSyncMetadata);
   const [now, setNow] = useState(() => Date.now());
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(true); }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
   const refresh = () => { void Promise.all([refreshOrders(), refreshTracking(), sync.refresh()]); };
   const unavailable = !ordersUpdated || !trackingUpdated;
@@ -131,6 +140,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
   return (
     <BrowserRouter>
       <ScrollToTop />
+      {searchOpen && <Suspense fallback={null}><QuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} orders={orders} tracking={trackingOrders} /></Suspense>}
       <div dir="rtl" className="flex min-h-dvh">
         <Sidebar
           desktopCollapsed={desktopSidebarCollapsed}
@@ -146,6 +156,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
           )}
         >
           <TopBar
+            onOpenSearch={() => setSearchOpen(true)}
             dark={dark}
             onToggleDark={() => setDark(d => !d)}
             onRefresh={refresh}

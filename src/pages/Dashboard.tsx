@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { ACTION_WINDOW_DAYS, getActionQueue } from '@/lib/actionQueue';
+import { useUrlState } from '@/hooks/useUrlState';
 import {
   normalizeStatus,
   getTrackingMetrics, getTrackingStatusDistribution, getAgentCountsTracking, getWilayaCountsTracking, getDeliveredProductSummary, getMonthlyRevenueTracking, getDailyRevenueTracking,
@@ -85,8 +86,9 @@ function useDashboardData(orders: Order[], tracking: TrackingOrder[], fromStr: s
 }
 
 export function Dashboard({ orders, trackingOrders }: { orders: Order[]; trackingOrders: TrackingOrder[] }) {
-  const [dateFrom, setDateFrom] = useState(() => toInputDate(new Date()));
-  const [dateTo, setDateTo] = useState(() => toInputDate(new Date()));
+  const [today] = useState(() => toInputDate(new Date()));
+  const [dateFrom, setDateFrom] = useUrlState('from', today);
+  const [dateTo, setDateTo] = useUrlState('to', today);
   const data = useDashboardData(orders, trackingOrders, dateFrom, dateTo);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');

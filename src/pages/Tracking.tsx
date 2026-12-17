@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useUrlState } from '@/hooks/useUrlState';
 import { OrderItems } from '@/components/shared/OrderItems';
 import type { TrackingOrder } from '@/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -21,14 +22,18 @@ const categoryConfig: Record<string, { label: string; variant: 'success' | 'dang
 };
 
 export function Tracking({ trackingOrders }: { trackingOrders: TrackingOrder[] }) {
-  const [search, setSearch] = useState('');
-  const [params] = useSearchParams();
-  const [categoryFilter, setCategoryFilter] = useState(() => {
-    const status = params.get('status');
-    return status && status in categoryConfig ? status : 'all';
-  });
+  const [search, setSearch] = useUrlState('q');
+  const [params, setParams] = useSearchParams();
+  const [rawStatus, setCategoryFilter] = useUrlState('status', 'all');
+  const categoryFilter = rawStatus in categoryConfig ? rawStatus : 'all';
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<TrackingOrder | null>(null);
+  const openId = params.get('order');
+  const [picked, setPicked] = useState<TrackingOrder | null>(null);
+  const selected = picked ?? (openId ? trackingOrders.find(t => t.orderId === openId) ?? null : null);
+  const setSelected = (order: TrackingOrder | null) => {
+    setPicked(order);
+    if (!order && openId) setParams(previous => { const next = new URLSearchParams(previous); next.delete('order'); return next; }, { replace: true });
+  };
   const perPage = 25;
 
   const stats = useMemo(() => getTrackingMetrics(trackingOrders), [trackingOrders]);

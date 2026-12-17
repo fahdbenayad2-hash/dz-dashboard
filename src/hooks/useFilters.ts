@@ -9,10 +9,10 @@ const STATUSES: OrderStatus[] = ['Confirmed', 'Failed', 'Pending', 'Waiting'];
 export function useFilters(orders: Order[]) {
   const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState<FilterState>(() => ({
-    search: '',
+    search: params.get('q') ?? '',
     statusFilter: (params.get('status') ?? '').split(',').filter((s): s is OrderStatus => STATUSES.includes(s as OrderStatus)),
-    wilayaFilter: [],
-    agentFilter: [],
+    wilayaFilter: params.get('wilaya') ? [params.get('wilaya')!] : [],
+    agentFilter: params.get('agent') ? [params.get('agent')!] : [],
     dateRange: null,
     totalMin: null,
     totalMax: null,
@@ -30,8 +30,16 @@ export function useFilters(orders: Order[]) {
   const [sortKey, setSortKey] = useState<keyof Order | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
+  const urlKeys: Partial<Record<keyof FilterState, string>> = { search: 'q', statusFilter: 'status', wilayaFilter: 'wilaya', agentFilter: 'agent' };
   const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
     setFilters(prev => ({ ...prev, [key]: value }));
+    const urlKey = urlKeys[key];
+    if (urlKey) setParams(previous => {
+      const next = new URLSearchParams(previous);
+      const text = Array.isArray(value) ? value.join(',') : String(value ?? '');
+      if (text) next.set(urlKey, text); else next.delete(urlKey);
+      return next;
+    }, { replace: true });
   };
 
   const toggleSort = useCallback((key: keyof Order) => {

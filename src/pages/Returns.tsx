@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { PackageX, Percent, Wallet, Truck } from 'lucide-react';
 import type { TrackingOrder } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { BarChart } from '@/components/charts/BarChart';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { filterByPeriod } from '@/lib/dashboardMetrics';
 import { buildReturnsAnalysis, MIN_SAMPLE, type ReturnRow } from '@/lib/returnsAnalysis';
+import { useUrlState } from '@/hooks/useUrlState';
 
 const periods = [
   { days: 30, label: '30 يوماً' },
@@ -25,8 +26,12 @@ const dimensions = [
 type DimensionKey = typeof dimensions[number]['key'];
 
 export function Returns({ trackingOrders }: { trackingOrders: TrackingOrder[] }) {
-  const [days, setDays] = useState<number>(30);
-  const [dimension, setDimension] = useState<DimensionKey>('byWilaya');
+  const [rawDays, setRawDays] = useUrlState('days', '30');
+  const [rawDimension, setRawDimension] = useUrlState('by', 'byWilaya');
+  const days = periods.some(p => String(p.days) === rawDays) ? Number(rawDays) : 30;
+  const dimension: DimensionKey = dimensions.some(d => d.key === rawDimension) ? rawDimension as DimensionKey : 'byWilaya';
+  const setDays = (value: number) => setRawDays(String(value));
+  const setDimension = (value: DimensionKey) => setRawDimension(value);
 
   const analysis = useMemo(() => {
     if (!days) return buildReturnsAnalysis(trackingOrders);

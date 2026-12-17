@@ -1,4 +1,4 @@
-import { RefreshCw, Moon, Sun, Menu } from 'lucide-react';
+import { RefreshCw, Moon, Sun, Menu, Search } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { classNames } from '@/lib/utils';
@@ -6,6 +6,7 @@ import { DataHealthIndicator } from '@/components/shared/DataHealthIndicator';
 import { getRouteMeta } from '@/config/navigation';
 
 interface TopBarProps {
+  onOpenSearch: () => void;
   dark: boolean;
   onToggleDark: () => void;
   onRefresh: () => void;
@@ -40,6 +41,12 @@ export function TopBar(props: TopBarProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <Button variant="ghost" size="sm" onClick={props.onOpenSearch} aria-label="بحث سريع (Ctrl+K)" title="بحث سريع (Ctrl+K)" className="glass-pill h-10 min-h-10 gap-2 px-3 backdrop-blur-md">
+          <Search className="h-4 w-4" />
+          <span className="hidden text-[var(--color-text-muted)] lg:inline">بحث</span>
+          <kbd className="hidden rounded-md border border-[var(--color-border)] px-1.5 text-[10px] text-[var(--color-text-muted)] lg:inline">Ctrl K</kbd>
+        </Button>
+
         <DataHealthIndicator
           completedAt={props.completedAt}
           ordersUpdated={props.ordersUpdated}

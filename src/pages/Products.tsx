@@ -12,6 +12,7 @@ import { formatCurrency, formatPercent } from '@/lib/utils';
 import { Copy, RotateCcw, Trophy } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { getProductPerformance, isValidDate } from '@/lib/dashboardMetrics';
+import { useUrlState } from '@/hooks/useUrlState';
 import { Dialog } from '@/components/ui/dialog';
 import { estimateProfit, useProductCosts, type ProductCost } from '@/lib/productCosts';
 
@@ -28,14 +29,14 @@ function useProductData(tracking: TrackingOrder[], from: Date, to: Date) {
 
 export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }) {
   const [activeTab, setActiveTab] = useState<'sold' | 'pricing'>('sold');
-  const [dateFrom, setDateFrom] = useState(() => {
-    const d = new Date(); d.setDate(1); return toInputDate(d);
-  });
-  const [dateTo, setDateTo] = useState(() => toInputDate(new Date()));
+  const [defaultFrom] = useState(() => { const d = new Date(); d.setDate(1); return toInputDate(d); });
+  const [defaultTo] = useState(() => toInputDate(new Date()));
+  const [dateFrom, setDateFrom] = useUrlState('from', defaultFrom);
+  const [dateTo, setDateTo] = useUrlState('to', defaultTo);
   const from = useMemo(() => new Date(dateFrom + 'T00:00:00+01:00'), [dateFrom]);
   const to = useMemo(() => new Date(dateTo + 'T23:59:59.999+01:00'), [dateTo]);
   const { products, top, totalOrders, deliveredRevenue } = useProductData(trackingOrders, from, to);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useUrlState('q');
   const [page, setPage] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
   const { costs, setCost } = useProductCosts();
