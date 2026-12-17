@@ -20,6 +20,7 @@ const Agents = lazy(() => retryImport(() => import('@/pages/Agents'), 'agents').
 const Orders = lazy(() => retryImport(() => import('@/pages/Orders'), 'orders').then(module => ({ default: module.Orders })));
 const Tracking = lazy(() => retryImport(() => import('@/pages/Tracking'), 'tracking').then(module => ({ default: module.Tracking })));
 const RiskCenter = lazy(() => retryImport(() => import('@/pages/RiskCenter'), 'risk').then(module => ({ default: module.RiskCenter })));
+const Returns = lazy(() => retryImport(() => import('@/pages/Returns'), 'returns').then(module => ({ default: module.Returns })));
 const Reports = lazy(() => retryImport(() => import('@/pages/Reports'), 'reports').then(module => ({ default: module.Reports })));
 const NotificationSettings = lazy(() => retryImport(() => import('@/features/analytics/NotificationSettings'), 'notifications').then(module => ({ default: module.NotificationSettings })));
 
@@ -32,6 +33,7 @@ function preloadNavigationPages() {
     import('@/pages/Tracking'),
     import('@/pages/RiskCenter'),
     import('@/pages/Reports'),
+    import('@/pages/Returns'),
     import('@/features/analytics/NotificationSettings'),
   ]);
 }
@@ -171,6 +173,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
               <Route path="/orders" element={<ProtectedRoute><Orders orders={orders} /></ProtectedRoute>} />
               <Route path="/tracking" element={<ProtectedRoute><Tracking trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/risk" element={<ProtectedRoute><RiskCenter trackingOrders={trackingOrders} /></ProtectedRoute>} />
+              <Route path="/returns" element={<ProtectedRoute><Returns trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute><Reports trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/monthly-report" element={<Navigate to="/reports?view=monthly" replace />} />
               <Route path="/yearly-report" element={<Navigate to="/reports?view=yearly" replace />} />

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Package,
   PackageSearch,
+  PackageX,
   ShieldAlert,
   Users,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'التحليلات',
     items: [
       { to: '/products', icon: PackageSearch, label: 'المنتجات', description: 'الأداء والتسعير والتحليل المالي' },
+      { to: '/returns', icon: PackageX, label: 'المرتجعات', description: 'أين ولماذا ترجع الطلبات' },
       { to: '/reports', icon: ChartNoAxesCombined, label: 'التقارير', description: 'تحليل يومي وشهري وسنوي' },
     ],
   },
