@@ -365,12 +365,12 @@ function PrimaryMetric({ icon, label, value, hint, tone, delta }: { icon: ReactN
     <CardContent className="flex flex-col gap-4 p-0 sm:flex-row sm:items-center">
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors[tone]}`}>{icon}</span>
       <span className="min-w-0">
-        <span className="block truncate text-xs font-medium text-[var(--color-text-muted)]">{label}</span>
-        <span className="mt-1 flex items-center gap-2">
-          <span className="truncate text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 truncate text-xs font-medium text-[var(--color-text-muted)]">{label}</span>
           {delta && <DeltaPill delta={delta} />}
         </span>
-        <span className="mt-1 hidden truncate text-[11px] text-[var(--color-text-muted)] sm:block">{hint}</span>
+        <span className="mt-1 block text-xl font-bold leading-tight tabular-nums sm:text-2xl" title={value}>{value}</span>
+        <span className="mt-1 block truncate text-[11px] text-[var(--color-text-muted)]" title={hint}>{hint}</span>
       </span>
     </CardContent>
   </Card>;
@@ -394,7 +394,7 @@ function CompactMetric({ label, value, tone = 'neutral' }: { label: string; valu
   const valueColor = tone === 'success' ? 'text-[var(--color-success)]' : tone === 'danger' ? 'text-[var(--color-danger)]' : tone === 'warning' ? 'text-[var(--color-warning)]' : 'text-[var(--color-text)]';
   return <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-soft)] p-3">
     <p className="truncate text-[11px] text-[var(--color-text-muted)]">{label}</p>
-    <p className={`mt-1 truncate text-base font-bold tabular-nums ${valueColor}`}>{value}</p>
+    <p className={`mt-1 text-base font-bold leading-tight tabular-nums ${valueColor}`}>{value}</p>
   </div>;
 }
 

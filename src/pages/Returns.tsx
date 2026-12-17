@@ -128,7 +128,7 @@ function Stat({ icon: Icon, tone, label, value, hint }: { icon: typeof PackageX;
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-[var(--color-border)]" style={{ color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)` }}><Icon className="h-5 w-5" /></span>
         <span className="min-w-0">
           <span className="block truncate text-xs text-[var(--color-text-muted)]">{label}</span>
-          <span className="block truncate text-xl font-bold tabular-nums">{value}</span>
+          <span className="block text-xl font-bold leading-tight tabular-nums">{value}</span>
           {hint && <span className="block truncate text-[11px] text-[var(--color-text-muted)]" title={hint}>{hint}</span>}
         </span>
       </CardContent>
