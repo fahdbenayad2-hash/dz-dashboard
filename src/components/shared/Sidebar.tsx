@@ -39,8 +39,9 @@ export function Sidebar({ desktopCollapsed, mobileOpen, onToggleDesktop, onClose
         className={classNames(
           'glass fixed z-40 flex flex-col',
           // Mobile drawer
-          'right-3 top-3 bottom-3 w-72 rounded-[28px] transition-transform duration-300 ease-out motion-reduce:transition-none',
-          mobileOpen ? 'translate-x-0' : 'translate-x-[110%]',
+          'right-3 top-3 bottom-3 w-72 rounded-[28px] transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none',
+          // Closed on phones: also out of reach for keyboard and screen readers.
+          mobileOpen ? 'translate-x-0' : 'translate-x-[110%] max-md:invisible',
           // Desktop: floating, vertically centred rail or column
           'md:translate-x-0 md:right-4 md:transition-[width,border-radius] md:duration-300',
           rail

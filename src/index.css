@@ -316,7 +316,13 @@ body {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  .glass-dialog { background: color-mix(in srgb, var(--color-bg) 96%, transparent); }
+  /* Without blur, anything floating over content (drawer, sticky headers, popovers) needs a solid backing. */
+  .glass,
+  .glass-dialog,
+  thead.sticky,
+  [class*="backdrop-blur"]:is(.sticky, .fixed, .absolute) {
+    background: color-mix(in srgb, var(--color-bg) 96%, transparent);
+  }
   .glass-panel > header { background: color-mix(in srgb, var(--color-bg) 94%, transparent); }
   .page-enter > * { animation: none; }
 }
