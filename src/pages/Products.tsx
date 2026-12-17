@@ -12,6 +12,8 @@ import { formatCurrency, formatPercent } from '@/lib/utils';
 import { Copy, RotateCcw, Trophy } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { getProductPerformance, isValidDate } from '@/lib/dashboardMetrics';
+import { Dialog } from '@/components/ui/dialog';
+import { estimateProfit, useProductCosts, type ProductCost } from '@/lib/productCosts';
 
 function toInputDate(d: Date): string {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -36,6 +38,16 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
+  const { costs, setCost } = useProductCosts();
+  const [editing, setEditing] = useState<string | null>(null);
+  const profitSummary = useMemo(() => {
+    let profit = 0, covered = 0;
+    for (const p of products) {
+      const estimate = estimateProfit(p, costs[p.name]);
+      if (estimate) { profit += estimate.profit; covered++; }
+    }
+    return { profit, covered, missing: products.length - covered };
+  }, [products, costs]);
 
   const {
     inputs, result, riskDetail, updateInput, resetInputs,
@@ -150,6 +162,8 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                 <div className="flex items-center gap-4 text-sm text-[var(--color-text-muted)]">
                   <span>إجمالي الطلبات: <strong>{totalOrders}</strong></span>
                   <span>إيراد المسلّم: <strong>{formatCurrency(deliveredRevenue)}</strong></span>
+                  {profitSummary.covered > 0 && <span>الربح التقديري ({profitSummary.covered} منتج): <strong className={profitSummary.profit >= 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}>{formatCurrency(profitSummary.profit)}</strong></span>}
+                  {profitSummary.missing > 0 && <span>بدون تكلفة: <strong>{profitSummary.missing}</strong></span>}
                 </div>
                 <Input
                   placeholder="بحث عن منتج..."
@@ -172,6 +186,8 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                     <TableHead>التوصيل من المحسوم</TableHead>
                     <TableHead>الإيراد الإجمالي</TableHead>
                     <TableHead>متوسط قيمة الطلب</TableHead>
+                    <TableHead>التكلفة</TableHead>
+                    <TableHead>الربح التقديري</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -193,11 +209,17 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                         </TableCell>
                         <TableCell className="tabular-nums font-medium">{p.revenueComplete ? '' : '≥ '}{formatCurrency(p.revenue)}</TableCell>
                         <TableCell className="tabular-nums">{formatCurrency(p.avgValue)}</TableCell>
+                        <TableCell>
+                          <button type="button" onClick={event => { event.stopPropagation(); setEditing(p.name); }} className="glass-pill whitespace-nowrap px-3 py-1 text-xs font-semibold hover:bg-[var(--color-hover)]">
+                            {costs[p.name] ? `${formatCurrency(costs[p.name].unitCost)} / قطعة` : 'إضافة تكلفة'}
+                          </button>
+                        </TableCell>
+                        <TableCell className="tabular-nums"><ProfitCell estimate={estimateProfit(p, costs[p.name])} /></TableCell>
                       </TableRow>
                     );
                   })}
                   {filtered.length === 0 && (
-                    <TableRow><TableCell colSpan={8} className="text-center text-[var(--color-text-muted)] py-8">لا توجد منتجات</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={10} className="text-center text-[var(--color-text-muted)] py-8">لا توجد منتجات</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -205,6 +227,9 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
             <div className="mt-4 flex items-center justify-between"><span className="text-xs">{currentPage + 1} / {totalPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>السابق</Button><Button size="sm" variant="outline" disabled={currentPage + 1 >= totalPages} onClick={() => setPage(currentPage + 1)}>التالي</Button></div></div>
           </CardContent>
         </Card>
+        <Dialog open={!!editing} onClose={() => setEditing(null)} title="تكلفة المنتج">
+          {editing && <CostForm name={editing} initial={costs[editing]} onSave={cost => { setCost(editing, cost); setEditing(null); }} />}
+        </Dialog>
       </>
       )}
 
@@ -491,5 +516,40 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
         </div>
       )}
     </div>
+  );
+}
+
+function ProfitCell({ estimate }: { estimate: ReturnType<typeof estimateProfit> }) {
+  if (!estimate) return <span className="text-xs text-[var(--color-text-muted)]">—</span>;
+  const tone = estimate.profit >= 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]';
+  const detail = `صافي الإيراد دون الشحن ${formatCurrency(estimate.netRevenue)} − البضاعة ${formatCurrency(estimate.goods)} − الإعلان ${formatCurrency(estimate.ads)}${estimate.unitsEstimated ? ' (عدد القطع غير متاح، حُسب قطعة لكل طلب)' : ''}`;
+  return <span title={detail} className={`font-semibold ${tone}`}>
+    {formatCurrency(estimate.profit)}
+    {estimate.margin !== null && <span className="ms-1 text-[11px] font-normal text-[var(--color-text-muted)]">({estimate.margin.toFixed(0)}%)</span>}
+  </span>;
+}
+
+function CostForm({ name, initial, onSave }: { name: string; initial?: ProductCost; onSave: (cost: ProductCost | null) => void }) {
+  const [unitCost, setUnitCost] = useState(initial ? String(initial.unitCost) : '');
+  const [adPerOrder, setAdPerOrder] = useState(initial ? String(initial.adPerOrder) : '');
+  const unit = Number(unitCost), ad = Number(adPerOrder || 0);
+  const valid = unitCost.trim() !== '' && Number.isFinite(unit) && unit >= 0 && Number.isFinite(ad) && ad >= 0;
+  return (
+    <form className="space-y-4 text-sm" onSubmit={event => { event.preventDefault(); if (valid) onSave({ unitCost: unit, adPerOrder: ad }); }}>
+      <p className="font-semibold break-words">{name}</p>
+      <label className="block space-y-1">
+        <span className="text-xs text-[var(--color-text-muted)]">تكلفة القطعة (قماش، خياطة، إكسسوارات، تغليف)</span>
+        <Input type="number" inputMode="decimal" min={0} required value={unitCost} onChange={e => setUnitCost(e.target.value)} />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-xs text-[var(--color-text-muted)]">الإعلان لكل طلب (اختياري)</span>
+        <Input type="number" inputMode="decimal" min={0} value={adPerOrder} onChange={e => setAdPerOrder(e.target.value)} />
+      </label>
+      <p className="text-[11px] leading-5 text-[var(--color-text-muted)]">الربح = إيراد المسلَّم دون الشحن − تكلفة القطع المسلَّمة − الإعلان × كل الطلبات. نفترض أن المرتجع يعود للمخزون، وشحن المرتجع غير محسوب. التكاليف محفوظة في هذا المتصفح فقط.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={!valid}>حفظ</Button>
+        {initial && <Button type="button" variant="outline" onClick={() => onSave(null)}>حذف التكلفة</Button>}
+      </div>
+    </form>
   );
 }

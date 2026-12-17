@@ -229,16 +229,17 @@ export function getProductOrderCountsTracking(tracking: TrackingOrder[]) {
 }
 
 export function getProductPerformance(tracking: TrackingOrder[]) {
-  const map = new Map<string, { orders: number; delivered: number; returned: number; deliveredRevenue: number; units: number; deliveredUnits: number; unknownQuantity: boolean; incompleteRevenue: boolean }>();
+  const map = new Map<string, { orders: number; delivered: number; returned: number; deliveredRevenue: number; deliveredShipping: number; units: number; deliveredUnits: number; unknownQuantity: boolean; incompleteRevenue: boolean }>();
   expandProductOrders(tracking).forEach(t => {
     if (!t.product) return;
-    const current = map.get(t.product) || { orders: 0, delivered: 0, returned: 0, deliveredRevenue: 0, units: 0, deliveredUnits: 0, unknownQuantity: false, incompleteRevenue: false };
+    const current = map.get(t.product) || { orders: 0, delivered: 0, returned: 0, deliveredRevenue: 0, deliveredShipping: 0, units: 0, deliveredUnits: 0, unknownQuantity: false, incompleteRevenue: false };
     current.orders++;
     current.units += t.quantity ?? 0;
     current.unknownQuantity ||= t.quantity === undefined;
     if (t.statusCategory === 'delivered') {
       current.delivered++;
       current.deliveredRevenue += t.total;
+      current.deliveredShipping += t.delivery;
       current.deliveredUnits += t.quantity ?? 0;
       current.incompleteRevenue ||= !!t.itemDataMissing;
     }
@@ -257,6 +258,7 @@ export function getProductPerformance(tracking: TrackingOrder[]) {
         units: values.unknownQuantity ? null : values.units,
         deliveredUnits: values.unknownQuantity ? null : values.deliveredUnits,
         revenue: values.deliveredRevenue,
+        deliveredShipping: values.deliveredShipping,
         revenueComplete: !values.incompleteRevenue,
         deliveryRate: settled > 0 ? values.delivered / settled * 100 : 0,
         avgValue: values.delivered > 0 ? values.deliveredRevenue / values.delivered : 0,
