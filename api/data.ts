@@ -5,7 +5,7 @@ export default async function handler(req: Request) {
   if (req.method !== 'GET') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
   if (!await authenticated(req)) return json({ error: 'UNAUTHORIZED' }, 401);
   try {
-    const data = await fetchPublishedSheets(req.headers.get('x-vercel-oidc-token') || undefined, req.headers.get('x-dz-version') || undefined);
+    const data = await fetchPublishedSheets(req.headers.get('x-vercel-oidc-token') || undefined, req.headers.get('x-dz-version') || undefined, req.headers.get('x-dz-delta') === '1');
     if (!data) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     if (req.headers.get('x-dz-format') !== 'rows') return json(data);
     const compact = (rows: typeof data.Orders) => rows.map(row => row.c?.map(cell => cell.v));

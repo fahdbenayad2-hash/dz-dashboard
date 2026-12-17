@@ -37,7 +37,7 @@ export function readPublishedData(): Promise<PublishedData> {
   validUntil = Infinity;
   const cached = previous;
   const headers = new Headers({ 'x-dz-format': 'rows' });
-  if (cached) headers.set('x-dz-version', cached.generation);
+  if (cached) { headers.set('x-dz-version', cached.generation); headers.set('x-dz-delta', '1'); }
   const request = fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(90000) })
     .then(async response => {
       if (response.status === 204 && cached) return cached;
@@ -49,7 +49,12 @@ export function readPublishedData(): Promise<PublishedData> {
         data.Orders = decode(data.Orders);
         data.Tracking = decode(data.Tracking);
       }
-      return data as PublishedData;
+      if (data.delta) {
+        // Only recently changed rows were sent: lay them over the copy we already hold.
+        if (!cached || cached.generation.split(':')[0] !== data.base) throw new Error('Delta without matching base');
+        return { Orders: mergeRows(data.Orders, cached.Orders), Tracking: mergeRows(data.Tracking, cached.Tracking), generation: data.generation, completedAt: data.completedAt } as PublishedData;
+      }
+      return { Orders: data.Orders, Tracking: data.Tracking, generation: data.generation, completedAt: data.completedAt } as PublishedData;
     }).then(data => {
       if (pending === request) {
         if (previous !== data) void writeCache(data);
@@ -61,6 +66,21 @@ export function readPublishedData(): Promise<PublishedData> {
   pending = request;
   return request;
 }
+/** Newer rows first; later rows with the same order id are dropped (same rule as the server). */
+export function mergeRows(recent: SheetRows, archive: SheetRows): SheetRows {
+  const seen = new Set<string>();
+  return recent.concat(archive).filter(row => {
+    const id = String(row.c?.[0]?.v || '');
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+// Parsing thousands of rows is the costly part on phones; reuse it while the rows are unchanged.
+const parsedOrders = new WeakMap<SheetRows, Order[]>();
+const parsedTracking = new WeakMap<SheetRows, TrackingOrder[]>();
+
 async function fetchSheet(sheetName: 'Orders' | 'Tracking', signal?: AbortSignal): Promise<SheetRows> {
   const data = await readPublishedData();
   signal?.throwIfAborted();
@@ -72,6 +92,12 @@ export async function fetchOrders(signal?: AbortSignal): Promise<Order[]> {
 }
 
 function parseOrders(rows: SheetRows): Order[] {
+  let result = parsedOrders.get(rows);
+  if (!result) parsedOrders.set(rows, result = parseOrderRows(rows));
+  return result;
+}
+
+function parseOrderRows(rows: SheetRows): Order[] {
   return rows
     .reduce((acc: Order[], row: { c: { v: unknown; f?: string }[] | null }) => {
       const cells = row.c;
@@ -101,6 +127,12 @@ export async function fetchTracking(signal?: AbortSignal): Promise<TrackingOrder
 }
 
 function parseTracking(rows: SheetRows): TrackingOrder[] {
+  let result = parsedTracking.get(rows);
+  if (!result) parsedTracking.set(rows, result = parseTrackingRows(rows));
+  return result;
+}
+
+function parseTrackingRows(rows: SheetRows): TrackingOrder[] {
   return rows
     .reduce((acc: TrackingOrder[], row: { c: { v: unknown; f?: string }[] | null }) => {
       const cells = row.c;

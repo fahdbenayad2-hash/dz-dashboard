@@ -8,7 +8,9 @@ async function accessToken(oidcToken?: string) {
   const audience = process.env.GOOGLE_WIF_AUDIENCE;
   if (!email || !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.iam\.gserviceaccount\.com$/.test(email) || !audience || !/^\/\/iam\.googleapis\.com\/projects\/\d+\/locations\/global\/workloadIdentityPools\/[\w-]+\/providers\/[\w-]+$/.test(audience)) throw new Error('SHEETS_NOT_CONFIGURED');
   if (!oidcToken || oidcToken.length > 16384) throw new Error('OIDC_TOKEN_REQUIRED');
-  const cacheKey = email + audience + oidcToken;
+  // The read-only Google token is reused for its lifetime instead of two extra
+  // Google round trips on every request; each request still needs a Vercel identity token.
+  const cacheKey = email + audience;
   if (cached?.key === cacheKey && cached.expires > Date.now() + 60000) return cached.token;
   const exchange = await fetch('https://sts.googleapis.com/v1/token', {
     method: 'POST', signal: AbortSignal.timeout(15000),
@@ -45,7 +47,11 @@ export async function fetchSheet(sheet: string, oidcToken?: string): Promise<She
   return (result.values || []).slice(1).map((row: unknown[]) => ({ c: row.map(v => ({ v })) }));
 }
 
-export async function fetchPublishedSheets(oidcToken?: string, knownVersion?: string) {
+/**
+ * knownVersion is what the caller already holds. With allowDelta, a caller that holds the
+ * current full snapshot gets only the recent rows (`delta: true`) to merge into its copy.
+ */
+export async function fetchPublishedSheets(oidcToken?: string, knownVersion?: string, allowDelta = false) {
   const before = await fetchSheet('SyncStatus', oidcToken);
   const generation = before[0]?.c?.[0]?.v;
   const completedAt = before[0]?.c?.[1]?.v;
@@ -57,6 +63,11 @@ export async function fetchPublishedSheets(oidcToken?: string, knownVersion?: st
     Date.parse(String(stamp[1]?.v)) > Date.parse(String(completedAt));
   const version = fresh ? generation + ':' + stamp[0].v : generation;
   if (version === knownVersion) return null;
+
+  if (allowDelta && fresh && knownVersion?.split(':')[0] === generation) {
+    const delta = await fetchRecentOnly(oidcToken, generation, stamp?.[0]?.v).catch(() => null);
+    if (delta) return { ...delta, generation: version, completedAt: String(stamp?.[1]?.v), delta: true as const, base: generation };
+  }
 
   const [orders, tracking, overlay] = await Promise.all([
     fetchSheet('Orders', oidcToken), fetchSheet('Tracking', oidcToken),
@@ -76,6 +87,15 @@ export async function fetchPublishedSheets(oidcToken?: string, knownVersion?: st
     completedAt: stable ? String(stamp?.[1]?.v) : String(completedAt),
   };
 }
+/** Recent rows only, if the full snapshot and the recent stamp did not change while reading. */
+async function fetchRecentOnly(oidcToken: string | undefined, generation: string, stampId: unknown) {
+  const [orders, tracking] = await Promise.all([fetchSheet('RecentOrders', oidcToken), fetchSheet('RecentTracking', oidcToken)]);
+  const [after, recentAfter] = await Promise.all([fetchSheet('SyncStatus', oidcToken), fetchSheet('RecentStatus', oidcToken)]);
+  if (after[0]?.c?.[0]?.v !== generation || after[0]?.c?.[2]?.v !== 'completed') return null;
+  if (recentAfter[0]?.c?.[0]?.v !== stampId || recentAfter[0]?.c?.[2]?.v !== 'completed') return null;
+  return { Orders: mergeRows(orders, []), Tracking: mergeRows(tracking, []) };
+}
+
 export async function fetchPublishedSheet(sheet: string, oidcToken?: string) {
   const data = await fetchPublishedSheets(oidcToken);
   if (!data) throw new Error('NO_COMPLETED_GENERATION');

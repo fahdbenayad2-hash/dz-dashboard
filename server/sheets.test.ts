@@ -88,3 +88,22 @@ it('overlays recent rows by order id while preserving historical rows', async ()
   expect(mergeRows([row(2, 'new')], [row(2, 'old'), row(1, 'history')]))
     .toEqual([row(2, 'new'), row(1, 'history')]);
 });
+it('sends only recent rows to a client that already holds the full snapshot', async () => {
+  const { fetchPublishedSheets } = await import('./sheets');
+  const reads: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    const auth = authResponse(url, options);
+    if (auth) return auth;
+    reads.push(decodeURIComponent(url));
+    if (url.includes('RecentStatus')) return Response.json({ values: [[], ['fast-2', '2026-12-15T10:00:00Z', 'completed']] });
+    if (url.includes('SyncStatus')) return Response.json({ values: [[], ['full', '2026-12-14T10:00:00Z', 'completed']] });
+    return Response.json({ values: [[], [7, 'recent']] });
+  });
+  const data = await fetchPublishedSheets('synthetic-vercel-token', 'full:fast-1', true);
+  expect(data).toMatchObject({ delta: true, base: 'full', generation: 'full:fast-2' });
+  expect(data?.Orders.map(row => row.c?.[0].v)).toEqual([7]);
+  expect(reads.some(url => /values\/(Orders|Tracking)!/.test(url))).toBe(false);
+  // Without delta support, or holding an older snapshot, the full data is sent.
+  expect(await fetchPublishedSheets('synthetic-vercel-token', 'older:fast-1', true)).not.toHaveProperty('delta');
+  expect(await fetchPublishedSheets('synthetic-vercel-token', 'full:fast-1')).not.toHaveProperty('delta');
+});

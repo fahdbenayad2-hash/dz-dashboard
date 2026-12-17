@@ -15,7 +15,8 @@ export function useRemoteData<T>(
     setState(previous => ({ ...previous, refreshing: true }));
     try {
       const data = await fetcher(controller.signal);
-      if (!controller.signal.aborted) setState({ data, loading: false, refreshing: false, error: null, lastUpdated: new Date() });
+      // Unchanged data keeps the same array, so pages skip recomputing.
+      if (!controller.signal.aborted) setState(previous => ({ data: previous.data === data ? previous.data : data, loading: false, refreshing: false, error: null, lastUpdated: new Date() }));
     } catch {
       if (!controller.signal.aborted) setState(previous => ({ ...previous, loading: false, refreshing: false, error: 'تعذّر قراءة البيانات من Google Sheets. أعد المحاولة.' }));
     } finally {
@@ -34,9 +35,13 @@ export function useRemoteData<T>(
         void refresh();
       })();
     }, 0);
-    const interval = setInterval(() => { void refresh(); }, 60_000);
+    // No polling while the app is in the background; catch up as soon as it is shown again.
+    const interval = setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
+    const onVisible = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
       clearTimeout(initial);
       clearInterval(interval);
       active.current?.abort();
