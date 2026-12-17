@@ -1,6 +1,6 @@
-import { fetchOrders } from '@/lib/sheetsApi';
+import { cachedOrders, fetchOrders } from '@/lib/sheetsApi';
 import { useRemoteData } from './useRemoteData';
 export function useSheetData() {
-  const { data: orders, ...state } = useRemoteData(fetchOrders);
+  const { data: orders, ...state } = useRemoteData(fetchOrders, cachedOrders);
   return { orders, ...state };
 }

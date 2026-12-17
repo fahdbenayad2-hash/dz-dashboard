@@ -12,7 +12,6 @@ import { clearLegacyTelegramSecrets } from '@/lib/telegramNotifier';
 import { useAutoSnapshot } from '@/hooks/useAutoSnapshot';
 import { checkSession, logout } from '@/lib/auth';
 import { classNames } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
 import { retryImport } from '@/lib/retryImport';
 
 const Dashboard = lazy(() => retryImport(() => import('@/pages/Dashboard'), 'dashboard').then(module => ({ default: module.Dashboard })));
@@ -124,14 +123,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
   }, [loading, trackingLoading]);
 
   if (loading || trackingLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center space-y-4">
-          <Loader2 className="h-10 w-10 animate-spin text-[var(--color-primary)] mx-auto" />
-          <p className="text-sm text-[var(--color-text-muted)]">جاري تحميل البيانات...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
 
   return (
@@ -193,5 +185,25 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
         </div>
       </div>
     </BrowserRouter>
+  );
+}
+
+function LoadingSkeleton() {
+  const block = 'skeleton rounded-[22px]';
+  return (
+    <div dir="rtl" className="flex min-h-dvh" role="status" aria-live="polite">
+      <span className="sr-only">جاري تحميل البيانات...</span>
+      <div aria-hidden="true" className="glass-panel fixed right-4 top-1/2 hidden h-[420px] w-[60px] -translate-y-1/2 rounded-full md:block" />
+      <div aria-hidden="true" className="glass-panel m-2 flex min-h-[calc(100dvh-1rem)] flex-1 flex-col gap-5 rounded-[26px] p-5 sm:m-3 md:my-4 md:ml-4 md:mr-[92px] md:rounded-[32px] lg:p-7">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-2"><div className="skeleton h-7 w-40 rounded-full" /><div className="skeleton h-3 w-56 rounded-full" /></div>
+          <div className="flex gap-2"><div className="skeleton h-10 w-24 rounded-full" /><div className="skeleton h-10 w-10 rounded-full" /></div>
+        </div>
+        <div className={`${block} h-20`} />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className={`${block} h-24`} />)}</div>
+        <div className="grid gap-4 lg:grid-cols-2"><div className={`${block} h-56`} /><div className={`${block} h-56`} /></div>
+        <p className="text-center text-xs text-[var(--color-text-muted)]">جاري تحميل البيانات...</p>
+      </div>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Order, OrderStatus, TrackingOrder } from '@/types';
 import { parseOrderItems, itemDescription } from './orderItems';
 
 import { classifyTrackingStatus } from './status';
+import { clearCache, readCache, writeCache } from './dataCache';
 export { classifyTrackingStatus } from './status';
 
 type SheetRows = { c: { v: unknown; f?: string }[] | null }[];
@@ -9,7 +10,28 @@ type PublishedData = { Orders: SheetRows; Tracking: SheetRows; generation: strin
 let pending: Promise<PublishedData> | null = null;
 let validUntil = 0;
 let previous: PublishedData | null = null;
-export function resetDataCache() { pending = null; previous = null; validUntil = 0; }
+let stored: Promise<{ data: PublishedData; savedAt: Date } | null> | null = null;
+export function resetDataCache() { pending = null; previous = null; validUntil = 0; stored = null; void clearCache(); }
+
+/** Last copy saved on this device, if any. Also lets the next request ask only for changes. */
+function readStoredData() {
+  stored ??= readCache<PublishedData>().then(entry => {
+    if (!entry || !Array.isArray(entry.data?.Orders) || !Array.isArray(entry.data?.Tracking) || typeof entry.data.generation !== 'string') return null;
+    if (!previous) previous = entry.data;
+    return { data: entry.data, savedAt: new Date(entry.savedAt) };
+  }).catch(() => null);
+  return stored;
+}
+
+export async function cachedOrders() {
+  const entry = await readStoredData();
+  return entry && { data: parseOrders(entry.data.Orders), savedAt: entry.savedAt };
+}
+
+export async function cachedTracking() {
+  const entry = await readStoredData();
+  return entry && { data: parseTracking(entry.data.Tracking), savedAt: entry.savedAt };
+}
 export function readPublishedData(): Promise<PublishedData> {
   if (pending && Date.now() < validUntil) return pending;
   validUntil = Infinity;
@@ -29,7 +51,11 @@ export function readPublishedData(): Promise<PublishedData> {
       }
       return data as PublishedData;
     }).then(data => {
-      if (pending === request) { previous = data; validUntil = Date.now() + 2000; }
+      if (pending === request) {
+        if (previous !== data) void writeCache(data);
+        previous = data;
+        validUntil = Date.now() + 2000;
+      }
       return data;
     }).catch(error => { if (pending === request) pending = null; throw error; });
   pending = request;
@@ -42,7 +68,10 @@ async function fetchSheet(sheetName: 'Orders' | 'Tracking', signal?: AbortSignal
 }
 
 export async function fetchOrders(signal?: AbortSignal): Promise<Order[]> {
-  const rows = await fetchSheet('Orders', signal);
+  return parseOrders(await fetchSheet('Orders', signal));
+}
+
+function parseOrders(rows: SheetRows): Order[] {
   return rows
     .reduce((acc: Order[], row: { c: { v: unknown; f?: string }[] | null }) => {
       const cells = row.c;
@@ -68,7 +97,10 @@ export async function fetchOrders(signal?: AbortSignal): Promise<Order[]> {
 }
 
 export async function fetchTracking(signal?: AbortSignal): Promise<TrackingOrder[]> {
-  const rows = await fetchSheet('Tracking', signal);
+  return parseTracking(await fetchSheet('Tracking', signal));
+}
+
+function parseTracking(rows: SheetRows): TrackingOrder[] {
   return rows
     .reduce((acc: TrackingOrder[], row: { c: { v: unknown; f?: string }[] | null }) => {
       const cells = row.c;

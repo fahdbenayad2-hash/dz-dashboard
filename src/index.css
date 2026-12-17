@@ -270,3 +270,12 @@ input[type="date"] { color-scheme: light; }
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
+
+/* Loading placeholders */
+.skeleton {
+  background: linear-gradient(100deg, var(--color-soft) 30%, var(--color-hover) 50%, var(--color-soft) 70%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
