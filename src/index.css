@@ -71,21 +71,29 @@ body {
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background:
+  --page-bg:
     radial-gradient(1100px 680px at 12% 8%, rgba(233, 196, 150, 0.75), transparent 62%),
     radial-gradient(900px 620px at 92% 96%, rgba(196, 150, 120, 0.55), transparent 60%),
     radial-gradient(760px 520px at 78% 12%, rgba(206, 186, 226, 0.5), transparent 60%),
     linear-gradient(160deg, #f3ece4 0%, #e6dbd0 55%, #dccdbf 100%);
-  background-attachment: fixed;
+}
+
+/* The gradient is painted once on its own fixed layer; scrolling only moves the page above it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--page-bg);
+  pointer-events: none;
 }
 
 .dark body {
-  background:
+  --page-bg:
     radial-gradient(1100px 680px at 12% 8%, rgba(196, 140, 90, 0.38), transparent 62%),
     radial-gradient(900px 620px at 92% 96%, rgba(120, 72, 52, 0.5), transparent 60%),
     radial-gradient(760px 520px at 78% 12%, rgba(130, 100, 170, 0.22), transparent 60%),
     linear-gradient(160deg, #2c2420 0%, #1d1714 55%, #141010 100%);
-  background-attachment: fixed;
 }
 
 button,
@@ -289,4 +297,26 @@ select optgroup {
 /* Installed app on phones with a notch: keep content out of the status bar area. */
 body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/*
+ * Phones and tablets: live blur over large surfaces is what makes scrolling stutter.
+ * Keep the glass look with denser, blur-free surfaces instead.
+ */
+@media (max-width: 1024px), (pointer: coarse) {
+  :root {
+    --color-panel: rgba(250, 245, 240, 0.72);
+    --color-card: rgba(255, 255, 255, 0.62);
+  }
+  .dark {
+    --color-panel: rgba(38, 30, 26, 0.86);
+    --color-card: rgba(255, 255, 255, 0.06);
+  }
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .glass-dialog { background: color-mix(in srgb, var(--color-bg) 96%, transparent); }
+  .glass-panel > header { background: color-mix(in srgb, var(--color-bg) 94%, transparent); }
+  .page-enter > * { animation: none; }
 }
