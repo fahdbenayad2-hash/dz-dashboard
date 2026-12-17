@@ -17,7 +17,7 @@ import {
   normalizeStatus,
   getTrackingMetrics, getTrackingStatusDistribution, getAgentCountsTracking, getWilayaCountsTracking, getDeliveredProductSummary, getMonthlyRevenueTracking, getDailyRevenueTracking,
   getPeriodOrders, getPeriodDelivered, getPeriodRevenue, filterByPeriod,
-  getSettledMetrics,
+  getSettledMetrics, percentDelta, pointDelta, previousPeriod, type Delta,
 } from '@/lib/dashboardMetrics';
 
 function toInputDate(d: Date): string {
@@ -47,6 +47,15 @@ function useDashboardData(orders: Order[], tracking: TrackingOrder[], fromStr: s
     const trendDays = Math.min(daysInPeriod, 31);
     const revenueTrend = getDailyRevenueTracking(periodTracking, trendDays, dateTo);
     const settledMetrics = getSettledMetrics(periodTracking);
+    const prev = previousPeriod(dateFrom, dateTo);
+    const prevTracking = filterByPeriod(tracking, prev.from, prev.to);
+    const prevSettled = getSettledMetrics(prevTracking);
+    const prevOrders = getPeriodOrders(orders, prev.from, prev.to).ordersToday;
+    const deltas = {
+      orders: percentDelta(periodOrders.ordersToday, prevOrders),
+      deliveryRate: pointDelta(settledMetrics.deliveryRate, prevSettled.deliveryRate, prevSettled.settledCount > 0 && settledMetrics.settledCount > 0),
+      revenue: percentDelta(trackingMetrics.netRevenue, getTrackingMetrics(prevTracking).netRevenue),
+    };
 
     // Best product in period
     const topProduct = [...productSummary]
@@ -62,6 +71,7 @@ function useDashboardData(orders: Order[], tracking: TrackingOrder[], fromStr: s
       trackingStatus,
       agentData, wilayaData, productData,
       settledMetrics,
+      deltas,
       monthlyLabels: monthlyData.map(d => d[0]),
       monthlyOrders: monthlyData.map(d => d[1].orders),
       monthlyRevenue: monthlyData.map(d => d[1].revenue),
@@ -124,9 +134,9 @@ export function Dashboard({ orders, trackingOrders }: { orders: Order[]; trackin
       </Card>
 
       <div className="overview-metrics">
-        <PrimaryMetric icon={<ShoppingCart className="h-5 w-5" />} label="الطلبات المنشأة" value={formatNumber(data.ordersToday)} hint="كل الطلبات خلال الفترة" tone="primary" />
-        <PrimaryMetric icon={<Truck className="h-5 w-5" />} label="معدل التوصيل" value={`${data.settledMetrics.deliveryRate.toFixed(1)}%`} hint={`من ${formatNumber(data.settledMetrics.settledCount)} طلب محسوم`} tone="success" />
-        <PrimaryMetric icon={<DollarSign className="h-5 w-5" />} label="دخل Octomatic" value={formatCurrency(data.netRevenue)} hint="الطلبات المسلّمة دون رسوم الشحن" tone="success" />
+        <PrimaryMetric icon={<ShoppingCart className="h-5 w-5" />} label="الطلبات المنشأة" value={formatNumber(data.ordersToday)} hint="كل الطلبات خلال الفترة" tone="primary" delta={data.deltas.orders} />
+        <PrimaryMetric icon={<Truck className="h-5 w-5" />} label="معدل التوصيل" value={`${data.settledMetrics.deliveryRate.toFixed(1)}%`} hint={`من ${formatNumber(data.settledMetrics.settledCount)} طلب محسوم`} tone="success" delta={data.deltas.deliveryRate} />
+        <PrimaryMetric icon={<DollarSign className="h-5 w-5" />} label="دخل Octomatic" value={formatCurrency(data.netRevenue)} hint="الطلبات المسلّمة دون رسوم الشحن" tone="success" delta={data.deltas.revenue} />
         <PrimaryMetric icon={<CircleAlert className="h-5 w-5" />} label="تحتاج تدخلاً" value={formatNumber(data.actionQueue.total)} hint={`معلقة أو في الانتظار، آخر ${ACTION_WINDOW_DAYS} يوماً`} tone="danger" />
       </div>
 
@@ -345,7 +355,7 @@ export function Dashboard({ orders, trackingOrders }: { orders: Order[]; trackin
   );
 }
 
-function PrimaryMetric({ icon, label, value, hint, tone }: { icon: ReactNode; label: string; value: string; hint: string; tone: 'primary' | 'success' | 'danger' }) {
+function PrimaryMetric({ icon, label, value, hint, tone, delta }: { icon: ReactNode; label: string; value: string; hint: string; tone: 'primary' | 'success' | 'danger'; delta?: Delta | null }) {
   const colors = {
     primary: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
     success: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
@@ -356,7 +366,10 @@ function PrimaryMetric({ icon, label, value, hint, tone }: { icon: ReactNode; la
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors[tone]}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block truncate text-xs font-medium text-[var(--color-text-muted)]">{label}</span>
-        <span className="mt-1 block truncate text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
+        <span className="mt-1 flex items-center gap-2">
+          <span className="truncate text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
+          {delta && <DeltaPill delta={delta} />}
+        </span>
         <span className="mt-1 hidden truncate text-[11px] text-[var(--color-text-muted)] sm:block">{hint}</span>
       </span>
     </CardContent>
@@ -383,4 +396,11 @@ function CompactMetric({ label, value, tone = 'neutral' }: { label: string; valu
     <p className="truncate text-[11px] text-[var(--color-text-muted)]">{label}</p>
     <p className={`mt-1 truncate text-base font-bold tabular-nums ${valueColor}`}>{value}</p>
   </div>;
+}
+
+function DeltaPill({ delta }: { delta: Delta }) {
+  const tone = delta.direction === 'up' ? 'text-[var(--color-success)] bg-[var(--color-success)]/12' : delta.direction === 'down' ? 'text-[var(--color-danger)] bg-[var(--color-danger)]/12' : 'text-[var(--color-text-muted)] bg-[var(--color-soft)]';
+  const arrow = delta.direction === 'up' ? '↑' : delta.direction === 'down' ? '↓' : '→';
+  const words = delta.direction === 'up' ? 'ارتفاع' : delta.direction === 'down' ? 'انخفاض' : 'دون تغيير';
+  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${tone}`} title="مقارنة بالفترة السابقة بنفس المدة" aria-label={`${words} ${delta.text} مقارنة بالفترة السابقة`}>{arrow} {delta.text}</span>;
 }

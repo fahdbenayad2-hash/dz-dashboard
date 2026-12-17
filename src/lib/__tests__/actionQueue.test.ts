@@ -31,3 +31,19 @@ describe('action queue', () => {
     expect(parseAgeFilter('nope')).toBe('recent');
   });
 });
+
+import { percentDelta, pointDelta, previousPeriod } from '../dashboardMetrics';
+describe('period comparison', () => {
+  it('computes percent and point changes', () => {
+    expect(percentDelta(120, 100)).toEqual({ text: '20%', direction: 'up' });
+    expect(percentDelta(95, 100)).toEqual({ text: '5.0%', direction: 'down' });
+    expect(percentDelta(5, 0)).toBeNull();
+    expect(pointDelta(70, 68.4, true)).toEqual({ text: '1.6 نقطة', direction: 'up' });
+    expect(pointDelta(70, 0, false)).toBeNull();
+  });
+  it('uses the window of equal length right before', () => {
+    const p = previousPeriod(new Date('2026-12-11T00:00:00'), new Date('2026-12-17T23:59:59'));
+    expect(p.to.getTime()).toBe(new Date('2026-12-10T23:59:59.999').getTime());
+    expect(p.from.getTime()).toBe(new Date('2026-12-04T00:00:00').getTime());
+  });
+});

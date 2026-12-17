@@ -584,3 +584,29 @@ export function getPeriodRevenue(tracking: TrackingOrder[], from: Date, to: Date
 export function filterByPeriod<T extends { date: Date | null }>(items: T[], from: Date, to: Date): T[] {
   return items.filter(t => isValidDate(t.date) && t.date! >= from && t.date! <= to);
 }
+
+export interface Delta { text: string; direction: 'up' | 'down' | 'flat' }
+
+/** Relative change of a count or amount against the previous period. */
+export function percentDelta(current: number, previous: number): Delta | null {
+  if (previous <= 0) return null;
+  const change = (current - previous) / previous * 100;
+  if (Math.abs(change) < 0.5) return { text: '0%', direction: 'flat' };
+  return { text: `${Math.abs(change).toFixed(change >= 10 || change <= -10 ? 0 : 1)}%`, direction: change > 0 ? 'up' : 'down' };
+}
+
+/** Change of a percentage expressed in points. */
+export function pointDelta(current: number, previous: number, hasPrevious: boolean): Delta | null {
+  if (!hasPrevious) return null;
+  const change = current - previous;
+  if (Math.abs(change) < 0.05) return { text: '0 نقطة', direction: 'flat' };
+  return { text: `${Math.abs(change).toFixed(1)} نقطة`, direction: change > 0 ? 'up' : 'down' };
+}
+
+/** The window of equal length that ends right before `from`. */
+export function previousPeriod(from: Date, to: Date) {
+  const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000));
+  const prevFrom = new Date(from);
+  prevFrom.setDate(prevFrom.getDate() - days);
+  return { from: prevFrom, to: new Date(from.getTime() - 1) };
+}
