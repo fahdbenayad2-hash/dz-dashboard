@@ -112,3 +112,20 @@ export function mergeRows(recent: SheetRow[], archive: SheetRow[]) {
     return true;
   });
 }
+
+/**
+ * The items column holds the provider's full product JSON (~360 chars per order), about
+ * three quarters of the payload. The dashboard reads only name, id, quantity and price.
+ * Keeps the same shape so older parsers still work; anything unexpected is passed through.
+ */
+export function slimItems(raw: unknown): unknown {
+  if (typeof raw !== 'string' || !raw.startsWith('[')) return raw;
+  try {
+    const rows: unknown = JSON.parse(raw);
+    if (!Array.isArray(rows)) return raw;
+    return JSON.stringify(rows.map(row => {
+      const r = (row ?? {}) as { product_id?: unknown; quantity?: unknown; price?: unknown; product?: { id?: unknown; name?: unknown } };
+      return { product_id: r.product_id ?? r.product?.id ?? null, product: { name: r.product?.name ?? null }, quantity: r.quantity ?? null, price: r.price ?? null };
+    }));
+  } catch { return raw; }
+}

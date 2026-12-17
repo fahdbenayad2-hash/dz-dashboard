@@ -23,6 +23,11 @@ function readStoredData() {
   return stored;
 }
 
+export async function cachedSyncMetadata() {
+  const entry = await readStoredData();
+  return entry && { data: [{ completedAt: entry.data.completedAt, generation: entry.data.generation }], savedAt: entry.savedAt };
+}
+
 export async function cachedOrders() {
   const entry = await readStoredData();
   return entry && { data: parseOrders(entry.data.Orders), savedAt: entry.savedAt };
@@ -38,7 +43,7 @@ export function readPublishedData(): Promise<PublishedData> {
   const cached = previous;
   const headers = new Headers({ 'x-dz-format': 'rows' });
   if (cached) { headers.set('x-dz-version', cached.generation); headers.set('x-dz-delta', '1'); }
-  const request = fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(90000) })
+  const request = fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(180000) })
     .then(async response => {
       if (response.status === 204 && cached) return cached;
       if (!response.ok) throw new Error('Sheet request failed');

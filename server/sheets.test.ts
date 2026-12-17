@@ -107,3 +107,13 @@ it('sends only recent rows to a client that already holds the full snapshot', as
   expect(await fetchPublishedSheets('synthetic-vercel-token', 'older:fast-1', true)).not.toHaveProperty('delta');
   expect(await fetchPublishedSheets('synthetic-vercel-token', 'full:fast-1')).not.toHaveProperty('delta');
 });
+
+it('slims product items to the fields the dashboard reads', async () => {
+  const { slimItems } = await import('./sheets');
+  const raw = JSON.stringify([{ id: 9, order_id: 1, options: [], price: '4900', quantity: 2, product_id: 31, product: { id: 31, name: 'حجاب', ref: 'X1', identified: 1, alias_name: null } }]);
+  const slim = slimItems(raw) as string;
+  expect(slim.length).toBeLessThan(raw.length / 2);
+  expect(JSON.parse(slim)).toEqual([{ product_id: 31, product: { name: 'حجاب' }, quantity: 2, price: '4900' }]);
+  expect(slimItems('not json')).toBe('not json');
+  expect(slimItems(42)).toBe(42);
+});

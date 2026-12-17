@@ -8,8 +8,11 @@ export function useRemoteData<T>(
     data: [], loading: true, refreshing: false, error: null, lastUpdated: null,
   });
   const active = useRef<AbortController | null>(null);
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshRef = useRef<(() => Promise<void>) | null>(null);
   const refresh = useCallback(async () => {
     if (active.current) return;
+    if (retry.current) { clearTimeout(retry.current); retry.current = null; }
     const controller = new AbortController();
     active.current = controller;
     setState(previous => ({ ...previous, refreshing: true }));
@@ -18,11 +21,16 @@ export function useRemoteData<T>(
       // Unchanged data keeps the same array, so pages skip recomputing.
       if (!controller.signal.aborted) setState(previous => ({ data: previous.data === data ? previous.data : data, loading: false, refreshing: false, error: null, lastUpdated: new Date() }));
     } catch {
-      if (!controller.signal.aborted) setState(previous => ({ ...previous, loading: false, refreshing: false, error: 'تعذّر قراءة البيانات من Google Sheets. أعد المحاولة.' }));
+      if (!controller.signal.aborted) {
+        setState(previous => ({ ...previous, loading: false, refreshing: false, error: 'تعذّر قراءة البيانات من Google Sheets. أعد المحاولة.' }));
+        // Phones drop requests (weak signal, app sent to background): try again soon, not in a minute.
+        retry.current = setTimeout(() => { retry.current = null; if (!document.hidden) void refreshRef.current?.(); }, 15_000);
+      }
     } finally {
       if (active.current === controller) active.current = null;
     }
   }, [fetcher]);
+  useEffect(() => { refreshRef.current = refresh; }, [refresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +50,7 @@ export function useRemoteData<T>(
     return () => {
       cancelled = true;
       document.removeEventListener('visibilitychange', onVisible);
+      if (retry.current) clearTimeout(retry.current);
       clearTimeout(initial);
       clearInterval(interval);
       active.current?.abort();

@@ -7,10 +7,10 @@ import { Login } from '@/pages/Login';
 import { useSheetData } from '@/hooks/useSheetData';
 import { useTrackingData } from '@/hooks/useTrackingData';
 import { useRemoteData } from '@/hooks/useRemoteData';
-import { readPublishedData } from '@/lib/sheetsApi';
+import { cachedSyncMetadata, readPublishedData } from '@/lib/sheetsApi';
 import { clearLegacyTelegramSecrets } from '@/lib/telegramNotifier';
 import { useAutoSnapshot } from '@/hooks/useAutoSnapshot';
-import { checkSession, logout } from '@/lib/auth';
+import { checkSessionState, isAuthenticated, logout, optimisticSession } from '@/lib/auth';
 import { classNames } from '@/lib/utils';
 import { retryImport } from '@/lib/retryImport';
 
@@ -49,9 +49,18 @@ function ScrollToTop() {
 const fetchSyncMetadata = async () => { const data = await readPublishedData(); return [{ completedAt: data.completedAt, generation: data.generation }]; };
 
 export default function App() {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [checking, setChecking] = useState(true);
-  useEffect(() => { clearLegacyTelegramSecrets(); void checkSession().then(value => { setAuthenticated(value); setChecking(false); }); }, []);
+  // A device that was signed in opens straight onto its saved data; the server check runs alongside
+  // (the session round trip alone took ~5s from Algeria to the US region).
+  const [authenticated, setAuthenticated] = useState(optimisticSession);
+  const [checking, setChecking] = useState(() => !isAuthenticated());
+  useEffect(() => {
+    clearLegacyTelegramSecrets();
+    void checkSessionState().then(state => {
+      if (state !== 'unreachable') setAuthenticated(state === 'valid');
+      else if (!isAuthenticated()) setAuthenticated(false);
+      setChecking(false);
+    });
+  }, []);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => localStorage.getItem('dz-sidebar-collapsed') !== 'false');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [dark, setDark] = useState(() => {
@@ -112,7 +121,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
 }) {
   const { orders, loading, lastUpdated: ordersUpdated, refresh: refreshOrders, refreshing: ordersRefreshing, error: ordersError } = useSheetData();
   const { trackingOrders, trackingLoading, lastUpdated: trackingUpdated, refresh: refreshTracking, refreshing: trackingRefreshing, error: trackingError } = useTrackingData();
-  const sync = useRemoteData(fetchSyncMetadata);
+  const sync = useRemoteData(fetchSyncMetadata, cachedSyncMetadata);
   const [now, setNow] = useState(() => Date.now());
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
