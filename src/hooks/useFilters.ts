@@ -1,6 +1,7 @@
 import { normalizeStatus } from '@/lib/status';
 import { useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { updateUrlParams } from './useUrlState';
 import { matchesAge, parseAgeFilter, type AgeFilter } from '@/lib/actionQueue';
 import type { Order, OrderStatus, FilterState } from '@/types';
 
@@ -20,11 +21,9 @@ export function useFilters(orders: Order[]) {
 
   const ageFilter = parseAgeFilter(params.get('age'));
   const setAgeFilter = useCallback((value: AgeFilter) => {
-    setParams(prev => {
-      const next = new URLSearchParams(prev);
+    updateUrlParams(setParams, next => {
       if (value === 'recent') next.delete('age'); else next.set('age', value);
-      return next;
-    }, { replace: true });
+    });
   }, [setParams]);
 
   const [sortKey, setSortKey] = useState<keyof Order | null>(null);
@@ -34,12 +33,10 @@ export function useFilters(orders: Order[]) {
   const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     const urlKey = urlKeys[key];
-    if (urlKey) setParams(previous => {
-      const next = new URLSearchParams(previous);
+    if (urlKey) updateUrlParams(setParams, next => {
       const text = Array.isArray(value) ? value.join(',') : String(value ?? '');
       if (text) next.set(urlKey, text); else next.delete(urlKey);
-      return next;
-    }, { replace: true });
+    });
   };
 
   const toggleSort = useCallback((key: keyof Order) => {

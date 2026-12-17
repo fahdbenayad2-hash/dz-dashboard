@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useUrlState } from '@/hooks/useUrlState';
+import { updateUrlParams, useUrlState } from '@/hooks/useUrlState';
 import { OrderItems } from '@/components/shared/OrderItems';
 import type { TrackingOrder } from '@/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -32,7 +32,7 @@ export function Tracking({ trackingOrders }: { trackingOrders: TrackingOrder[] }
   const selected = picked ?? (openId ? trackingOrders.find(t => t.orderId === openId) ?? null : null);
   const setSelected = (order: TrackingOrder | null) => {
     setPicked(order);
-    if (!order && openId) setParams(previous => { const next = new URLSearchParams(previous); next.delete('order'); return next; }, { replace: true });
+    if (!order && openId) updateUrlParams(setParams, next => next.delete('order'));
   };
   const perPage = 25;
 

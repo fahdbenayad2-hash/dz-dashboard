@@ -243,8 +243,14 @@ main,
   backdrop-filter: blur(8px);
 }
 
-input[type="date"] { color-scheme: light; }
-.dark input[type="date"] { color-scheme: dark; }
+/* Native controls (date pickers, select lists, scrollbars) follow the theme. */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+select option,
+select optgroup {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
 
 @media (max-width: 1100px) {
   .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -13,6 +13,8 @@ import { Copy, RotateCcw, Trophy } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { getProductPerformance, isValidDate } from '@/lib/dashboardMetrics';
 import { useUrlState } from '@/hooks/useUrlState';
+import { SuggestInput } from '@/components/ui/suggest-input';
+import { matchesText } from '@/lib/suggest';
 import { Dialog } from '@/components/ui/dialog';
 import { estimateProfit, useProductCosts, type ProductCost } from '@/lib/productCosts';
 
@@ -65,9 +67,9 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
 
   const filtered = useMemo(() => {
     if (!search) return products;
-    const q = search.toLowerCase();
-    return products.filter(p => p.name.toLowerCase().includes(q));
+    return products.filter(p => matchesText(p.name, search));
   }, [products, search]);
+  const productNames = useMemo(() => products.map(p => p.name), [products]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / 25));
   const currentPage = Math.min(page, totalPages - 1);
   const visibleProducts = filtered.slice(currentPage * 25, (currentPage + 1) * 25);
@@ -166,11 +168,12 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                   {profitSummary.covered > 0 && <span>الربح التقديري ({profitSummary.covered} منتج): <strong className={profitSummary.profit >= 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}>{formatCurrency(profitSummary.profit)}</strong></span>}
                   {profitSummary.missing > 0 && <span>بدون تكلفة: <strong>{profitSummary.missing}</strong></span>}
                 </div>
-                <Input
+                <SuggestInput
                   placeholder="بحث عن منتج..."
                   value={search}
-                  onChange={e => { setSearch(e.target.value); setPage(0); }}
-                  className="w-56"
+                  options={productNames}
+                  onChange={value => { setSearch(value); setPage(0); }}
+                  className="w-full sm:w-72"
                 />
               </div>
             </CardHeader>
