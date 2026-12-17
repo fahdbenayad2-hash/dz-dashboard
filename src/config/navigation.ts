@@ -36,7 +36,7 @@ export const navigationGroups: NavigationGroup[] = [
     items: [
       { to: '/orders', icon: ClipboardList, label: 'الطلبات المعلقة', description: 'متابعة الطلبات غير المؤكدة' },
       { to: '/tracking', icon: Package, label: 'التتبع', description: 'حالات الشحن والتوصيل' },
-      { to: '/map', icon: Map, label: 'خريطة الشحن', description: 'الشحن نحو الولايات والمندوبون' },
+      { to: '/map', icon: Map, label: 'خريطة الشحن', description: 'شحن NOEST نحو الولايات والمندوبون' },
       { to: '/agents', icon: Users, label: 'الوكلاء', description: 'أداء فريق التأكيد' },
     ],
   },

@@ -1,6 +1,9 @@
 import type { TrackingOrder } from '@/types';
 import { findWilaya, WILAYAS, type Wilaya } from '@/data/algeriaGeo';
 
+/** The shipping company all orders go through. */
+export const CARRIER = 'NOEST';
+
 export const HUB = WILAYAS.find(w => w.name === 'Alger')!;
 
 export type WilayaStats = {

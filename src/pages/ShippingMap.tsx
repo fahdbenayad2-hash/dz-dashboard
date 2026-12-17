@@ -4,7 +4,7 @@ import { Box, Building2, Layers, Maximize2, Minus, Plus, Route, Search, Tag, Tru
 import type { TrackingOrder } from '@/types';
 import { WILAYA_SHAPES, MAP_WIDTH, MAP_HEIGHT } from '@/data/algeriaShapes';
 import { findWilaya, project } from '@/data/algeriaGeo';
-import { buildShippingMap, HUB, type CourierStats, type CourierStatus, type WilayaStats } from '@/lib/shippingMap';
+import { buildShippingMap, CARRIER, HUB, type CourierStats, type CourierStatus, type WilayaStats } from '@/lib/shippingMap';
 import { filterByPeriod } from '@/lib/dashboardMetrics';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { useUrlState } from '@/hooks/useUrlState';
@@ -253,7 +253,7 @@ function MapStage({ map, metric, onMetric, selected, onSelect, highlight, courie
   const t = map.totals;
 
   return (
-    <section ref={stageRef} className="map-stage dark relative isolate overflow-hidden rounded-[26px]" aria-label="خريطة الشحن في الجزائر">
+    <section ref={stageRef} className="map-stage dark relative isolate overflow-hidden rounded-[26px]" aria-label={`خريطة شحن ${CARRIER} في الجزائر`}>
       {/* Top bar */}
       <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
         <div className="map-chip-group" role="group" aria-label="طريقة التلوين">
@@ -289,7 +289,7 @@ function MapStage({ map, metric, onMetric, selected, onSelect, highlight, courie
           onPointerLeave={() => setHover(null)}
           onClick={() => { if (clicked()) onSelect(null); }}
           role="img"
-          aria-label="الولايات ملونة حسب الأداء، ومسارات الشحن من مستودع الجزائر"
+          aria-label={`الولايات ملونة حسب الأداء، ومسارات شحن ${CARRIER} من مستودع الجزائر`}
         >
           <defs>
             <radialGradient id="hub-glow">
@@ -500,7 +500,7 @@ function FleetPanel({ map, selectedCourier, onCourier, onWilaya, selectedWilaya 
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/25"><Truck className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold leading-tight">شركة الشحن</p>
+            <p className="font-bold leading-tight"><span dir="ltr" className="tracking-wide">{CARRIER}</span> <span className="text-xs font-medium text-[var(--color-text-muted)]">شركة الشحن</span></p>
             <p className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]"><Warehouse className="h-3.5 w-3.5" />المستودع: الجزائر العاصمة</p>
           </div>
         </div>
