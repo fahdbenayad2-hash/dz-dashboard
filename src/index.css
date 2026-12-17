@@ -299,6 +299,66 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* ---------- Shipping map ---------- */
+.map-stage {
+  min-height: 460px;
+  height: min(78vh, 760px);
+  color: #f7f2ed;
+  background:
+    radial-gradient(900px 500px at 70% 20%, rgba(154, 140, 255, 0.12), transparent 60%),
+    radial-gradient(700px 500px at 10% 90%, rgba(52, 211, 153, 0.07), transparent 60%),
+    linear-gradient(180deg, #15110f 0%, #0f0c0b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+/* Faint grid, like a radar screen. */
+.map-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 85%);
+}
+.map-plane {
+  position: absolute;
+  inset: 56px 0 72px;
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Pivot near the coast: the dense north keeps its size and the Sahara leans toward the viewer. */
+  transform-origin: 50% 28%;
+}
+.map-plane.is-tilted { transform: perspective(1400px) rotateX(28deg); }
+.map-shape { transition: opacity 200ms ease, fill 300ms ease; }
+.map-shape:hover { stroke: rgba(255, 255, 255, 0.5); }
+.map-label { fill: rgba(255, 255, 255, 0.88); paint-order: stroke; stroke: rgba(10, 8, 7, 0.85); stroke-width: 3px; stroke-linejoin: round; }
+.map-label.is-hub { fill: var(--color-primary); }
+.route-flow { animation: route-flow 1.6s linear infinite; }
+@keyframes route-flow { to { stroke-dashoffset: -46; } }
+.map-ping { transform-box: fill-box; transform-origin: center; animation: map-ping 2.2s ease-out infinite; }
+@keyframes map-ping { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
+.map-chip-group { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); }
+.map-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.6); transition: background-color 160ms ease, color 160ms ease; }
+.map-chip:hover { color: #fff; }
+.map-chip.is-on { background: #fff; color: #15110f; }
+.map-chip.is-accent { background: color-mix(in srgb, var(--color-success) 22%, transparent); color: var(--color-success); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 40%, transparent); }
+.map-icon-btn { display: flex; height: 34px; width: 34px; align-items: center; justify-content: center; border-radius: 12px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.8); }
+.map-icon-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.map-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 10px 16px; border-radius: 20px; background: rgba(12, 9, 8, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); }
+@media (min-width: 640px) { .map-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.live-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; color: var(--color-success); background: color-mix(in srgb, var(--color-success) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 30%, transparent); }
+.live-dot, .live-dot-sm { position: relative; display: inline-block; height: 7px; width: 7px; border-radius: 999px; background: var(--color-success); }
+.live-dot-sm { height: 6px; width: 6px; }
+.live-dot::after, .live-dot-sm::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: map-ping 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .route-flow, .map-ping, .live-dot::after, .live-dot-sm::after { animation: none; }
+  .map-plane { transition: none; }
+}
+@media (max-width: 640px) {
+  .map-stage { height: 560px; }
+  .map-plane { inset: 92px 0 70px; }
+}
+
 /*
  * Phones and tablets: live blur over large surfaces is what makes scrolling stutter.
  * Keep the glass look with denser, blur-free surfaces instead.

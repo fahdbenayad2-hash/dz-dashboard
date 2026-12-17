@@ -22,6 +22,7 @@ const Tracking = lazy(() => retryImport(() => import('@/pages/Tracking'), 'track
 const RiskCenter = lazy(() => retryImport(() => import('@/pages/RiskCenter'), 'risk').then(module => ({ default: module.RiskCenter })));
 const QuickSearch = lazy(() => retryImport(() => import('@/components/search/QuickSearch'), 'quick-search').then(module => ({ default: module.QuickSearch })));
 const Returns = lazy(() => retryImport(() => import('@/pages/Returns'), 'returns').then(module => ({ default: module.Returns })));
+const ShippingMap = lazy(() => retryImport(() => import('@/pages/ShippingMap'), 'shipping-map').then(module => ({ default: module.ShippingMap })));
 const Reports = lazy(() => retryImport(() => import('@/pages/Reports'), 'reports').then(module => ({ default: module.Reports })));
 const NotificationSettings = lazy(() => retryImport(() => import('@/features/analytics/NotificationSettings'), 'notifications').then(module => ({ default: module.NotificationSettings })));
 
@@ -184,6 +185,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
               <Route path="/orders" element={<ProtectedRoute><Orders orders={orders} /></ProtectedRoute>} />
               <Route path="/tracking" element={<ProtectedRoute><Tracking trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/risk" element={<ProtectedRoute><RiskCenter trackingOrders={trackingOrders} /></ProtectedRoute>} />
+              <Route path="/map" element={<ProtectedRoute><ShippingMap trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/returns" element={<ProtectedRoute><Returns trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/reports" element={<ProtectedRoute><Reports trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/monthly-report" element={<Navigate to="/reports?view=monthly" replace />} />
