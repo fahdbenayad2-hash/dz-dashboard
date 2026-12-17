@@ -110,6 +110,12 @@ export default function App() {
   />;
 }
 
+function AppReadyMark() {
+  // Startup timing, readable with performance.getEntriesByType('mark').
+  useEffect(() => { performance.mark('dz:app-visible'); }, []);
+  return null;
+}
+
 function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, dark, setDark, onLogout }: {
   desktopSidebarCollapsed: boolean;
   setDesktopSidebarCollapsed: (v: boolean | ((prev: boolean) => boolean)) => void;
@@ -144,6 +150,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
   }, [loading, trackingLoading]);
 
   if (loading || trackingLoading) {
+    performance.mark('dz:skeleton');
     return <LoadingSkeleton />;
   }
 
@@ -165,6 +172,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
             desktopSidebarCollapsed ? 'md:mr-[92px]' : 'md:mr-[272px]',
           )}
         >
+          <AppReadyMark />
           <TopBar
             onOpenSearch={() => setSearchOpen(true)}
             dark={dark}

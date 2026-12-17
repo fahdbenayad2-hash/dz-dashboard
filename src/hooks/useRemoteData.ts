@@ -37,7 +37,9 @@ export function useRemoteData<T>(
     const initial = setTimeout(() => {
       void (async () => {
         // Show the copy saved on this device right away, then refresh from the network.
+        performance.mark('dz:cache-start');
         const saved = cached ? await cached().catch(() => null) : null;
+        performance.mark('dz:cache-ready');
         if (cancelled) return;
         if (saved) setState(previous => previous.lastUpdated ? previous : { data: saved.data, loading: false, refreshing: true, error: null, lastUpdated: saved.savedAt });
         void refresh();
