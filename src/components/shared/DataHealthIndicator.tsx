@@ -45,7 +45,7 @@ export function DataHealthIndicator({
         className={classNames(
           'flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] [&::-webkit-details-marker]:hidden',
           unavailable && 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
-          warning && 'bg-[var(--color-warning)]/12 text-amber-700 dark:text-amber-300',
+          warning && 'bg-[var(--color-warning)]/15 text-[var(--color-warning)]',
           !unavailable && !warning && 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
         )}
         aria-label={`${label}. اضغط لعرض التفاصيل`}

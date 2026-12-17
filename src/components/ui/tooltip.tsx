@@ -20,9 +20,9 @@ export function Tooltip({ content, children }: TooltipProps) {
     >
       {children}
       {show && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 rounded-lg bg-gray-900 text-white text-xs px-2.5 py-1.5 whitespace-nowrap shadow-lg">
+        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 rounded-full bg-[var(--color-ink)] text-white text-xs font-medium px-3 py-1.5 whitespace-nowrap shadow-xl ring-1 ring-white/10">
           {content}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[var(--color-ink)]" />
         </div>
       )}
     </div>

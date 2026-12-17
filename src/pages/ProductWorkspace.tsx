@@ -10,9 +10,9 @@ export function ProductWorkspace({ trackingOrders }: { trackingOrders: TrackingO
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'analysis' ? 'analysis' : 'products';
   return <div className="space-y-4">
-    <div className="flex w-fit gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1">
-      <button className={`rounded-lg px-4 py-2 text-sm font-medium ${view === 'products' ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-muted)]'}`} onClick={() => setParams({})}>الأداء والتسعير</button>
-      <button className={`rounded-lg px-4 py-2 text-sm font-medium ${view === 'analysis' ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-muted)]'}`} onClick={() => setParams({ view: 'analysis' })}>التحليل المالي</button>
+    <div className="glass-pill flex w-fit gap-1 p-1 backdrop-blur-md">
+      <button aria-pressed={view === 'products'} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${view === 'products' ? 'bg-[var(--color-text)] text-[var(--color-bg)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`} onClick={() => setParams({})}>الأداء والتسعير</button>
+      <button aria-pressed={view === 'analysis'} className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${view === 'analysis' ? 'bg-[var(--color-text)] text-[var(--color-bg)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`} onClick={() => setParams({ view: 'analysis' })}>التحليل المالي</button>
     </div>
     <Suspense fallback={<p role="status">جاري فتح التحليل...</p>}>
       {view === 'analysis' ? <ProductAnalysis trackingOrders={trackingOrders} /> : <Products trackingOrders={trackingOrders} />}

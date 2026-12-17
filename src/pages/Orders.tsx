@@ -12,12 +12,13 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { useFilters } from '@/hooks/useFilters';
 import { formatCurrency, formatNumber } from '@/lib/utils';
 import { Download, ArrowUpDown } from 'lucide-react';
+import { ageFilterLabels, type AgeFilter } from '@/lib/actionQueue';
 
 const statusOptions: OrderStatus[] = ['Confirmed', 'Failed', 'Pending', 'Waiting'];
 
 export function Orders({ orders }: { orders: Order[] }) {
   const {
-    filters, updateFilter, sortKey, sortDir, toggleSort,
+    filters, updateFilter, sortKey, sortDir, toggleSort, ageFilter, setAgeFilter,
     filteredOrders, uniqueWilayas, uniqueAgents,
   } = useFilters(orders);
 
@@ -69,7 +70,10 @@ export function Orders({ orders }: { orders: Order[] }) {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+            <Select aria-label="عمر الطلب" value={ageFilter} onChange={e => { setAgeFilter(e.target.value as AgeFilter); setPage(0); }}>
+              {(Object.keys(ageFilterLabels) as AgeFilter[]).map(key => <option key={key} value={key}>{ageFilterLabels[key]}</option>)}
+            </Select>
             <Input
               placeholder="بحث في جميع الحقول..."
               value={filters.search}
@@ -84,6 +88,7 @@ export function Orders({ orders }: { orders: Order[] }) {
               }}
             >
               <option value="">جميع الحالات</option>
+              <option value="Pending,Waiting">معلقة أو في الانتظار</option>
               {statusOptions.map(s => (
                 <option key={s} value={s}>{s === 'Confirmed' ? 'مؤكد' : s === 'Failed' ? 'فاشل' : s === 'Pending' ? 'قيد الانتظار' : 'بانتظار'}</option>
               ))}

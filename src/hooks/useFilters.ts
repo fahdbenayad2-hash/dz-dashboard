@@ -1,17 +1,31 @@
 import { normalizeStatus } from '@/lib/status';
 import { useState, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { matchesAge, parseAgeFilter, type AgeFilter } from '@/lib/actionQueue';
 import type { Order, OrderStatus, FilterState } from '@/types';
 
+const STATUSES: OrderStatus[] = ['Confirmed', 'Failed', 'Pending', 'Waiting'];
+
 export function useFilters(orders: Order[]) {
-  const [filters, setFilters] = useState<FilterState>({
+  const [params, setParams] = useSearchParams();
+  const [filters, setFilters] = useState<FilterState>(() => ({
     search: '',
-    statusFilter: [],
+    statusFilter: (params.get('status') ?? '').split(',').filter((s): s is OrderStatus => STATUSES.includes(s as OrderStatus)),
     wilayaFilter: [],
     agentFilter: [],
     dateRange: null,
     totalMin: null,
     totalMax: null,
-  });
+  }));
+
+  const ageFilter = parseAgeFilter(params.get('age'));
+  const setAgeFilter = useCallback((value: AgeFilter) => {
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (value === 'recent') next.delete('age'); else next.set('age', value);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
 
   const [sortKey, setSortKey] = useState<keyof Order | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -32,7 +46,8 @@ export function useFilters(orders: Order[]) {
   }, []);
 
   const filteredOrders = useMemo(() => {
-    let result = [...orders];
+    const now = new Date();
+    let result = orders.filter(o => matchesAge(o, ageFilter, now));
 
     if (filters.search) {
       const q = filters.search.toLowerCase();
@@ -86,7 +101,7 @@ export function useFilters(orders: Order[]) {
     }
 
     return result;
-  }, [orders, filters, sortKey, sortDir]);
+  }, [orders, filters, sortKey, sortDir, ageFilter]);
 
   const getUniqueValues = useCallback((key: keyof Order) => {
     return [...new Set(orders.map(o => String(o[key])))]
@@ -99,7 +114,7 @@ export function useFilters(orders: Order[]) {
   const uniqueAgents = useMemo(() => getUniqueValues('agent'), [getUniqueValues]);
 
   return {
-    filters, updateFilter, sortKey, sortDir, toggleSort,
+    filters, updateFilter, sortKey, sortDir, toggleSort, ageFilter, setAgeFilter,
     filteredOrders, uniqueStatuses, uniqueWilayas, uniqueAgents,
   };
 }

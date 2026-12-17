@@ -12,8 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { formatCurrency, formatNumber } from '@/lib/utils';
+import { ACTION_WINDOW_DAYS, getActionQueue } from '@/lib/actionQueue';
 import {
-  getOrderMetrics, normalizeStatus,
+  normalizeStatus,
   getTrackingMetrics, getTrackingStatusDistribution, getAgentCountsTracking, getWilayaCountsTracking, getDeliveredProductSummary, getMonthlyRevenueTracking, getDailyRevenueTracking,
   getPeriodOrders, getPeriodDelivered, getPeriodRevenue, filterByPeriod,
   getSettledMetrics,
@@ -31,7 +32,7 @@ function useDashboardData(orders: Order[], tracking: TrackingOrder[], fromStr: s
     const periodDelivered = getPeriodDelivered(tracking, dateFrom, dateTo);
     const periodRevenue = getPeriodRevenue(tracking, dateFrom, dateTo);
     const periodTracking = filterByPeriod(tracking, dateFrom, dateTo);
-    const metrics = getOrderMetrics(orders);
+    const actionQueue = getActionQueue(orders);
     const trackingMetrics = getTrackingMetrics(periodTracking);
     const trackingStatus = getTrackingStatusDistribution(periodTracking);
     const agentData = getAgentCountsTracking(periodTracking);
@@ -67,7 +68,7 @@ function useDashboardData(orders: Order[], tracking: TrackingOrder[], fromStr: s
       last14Days: revenueTrend.map(d => d.date),
       dailyRevenue: revenueTrend.map(d => d.revenue),
       dailyOrders: revenueTrend.map(d => d.orders),
-      actionableOrders: metrics.pendingOrders + metrics.waitingOrders,
+      actionQueue,
       trendDays,
     };
   }, [orders, tracking, fromStr, toStr]);
@@ -126,7 +127,7 @@ export function Dashboard({ orders, trackingOrders }: { orders: Order[]; trackin
         <PrimaryMetric icon={<ShoppingCart className="h-5 w-5" />} label="الطلبات المنشأة" value={formatNumber(data.ordersToday)} hint="كل الطلبات خلال الفترة" tone="primary" />
         <PrimaryMetric icon={<Truck className="h-5 w-5" />} label="معدل التوصيل" value={`${data.settledMetrics.deliveryRate.toFixed(1)}%`} hint={`من ${formatNumber(data.settledMetrics.settledCount)} طلب محسوم`} tone="success" />
         <PrimaryMetric icon={<DollarSign className="h-5 w-5" />} label="دخل Octomatic" value={formatCurrency(data.netRevenue)} hint="الطلبات المسلّمة دون رسوم الشحن" tone="success" />
-        <PrimaryMetric icon={<CircleAlert className="h-5 w-5" />} label="تحتاج تدخلاً" value={formatNumber(data.actionableOrders)} hint="معلقة أو في الانتظار حالياً" tone="danger" />
+        <PrimaryMetric icon={<CircleAlert className="h-5 w-5" />} label="تحتاج تدخلاً" value={formatNumber(data.actionQueue.total)} hint={`معلقة أو في الانتظار، آخر ${ACTION_WINDOW_DAYS} يوماً`} tone="danger" />
       </div>
 
       <div className="overview-decisions">
@@ -135,9 +136,15 @@ export function Dashboard({ orders, trackingOrders }: { orders: Order[]; trackin
             <div className="flex items-center justify-between gap-3"><div><CardTitle>إجراءات مطلوبة</CardTitle><p className="mt-1 text-xs text-[var(--color-text-muted)]">أهم القوائم التي تستحق المتابعة الآن</p></div><CircleAlert className="h-5 w-5 text-[var(--color-danger)]" /></div>
           </CardHeader>
           <CardContent className="divide-y divide-[var(--color-border)] p-0">
-            <ActionRow to="/orders" label="طلبات معلقة أو في الانتظار" value={data.actionableOrders} tone="danger" />
-            <ActionRow to="/tracking" label="حالات تتبع غير مصنّفة" value={data.trackingStatus.others} tone="warning" />
-            <ActionRow to="/tracking" label="مرتجعات في الفترة" value={data.returned} tone="danger" />
+            <ActionRow to="/orders?age=0-3&status=Pending,Waiting" label="طلبات جديدة تنتظر (0–3 أيام)" value={data.actionQueue.buckets['0-3']} tone="warning" />
+            <ActionRow to="/orders?age=4-7&status=Pending,Waiting" label="تأخرت (4–7 أيام)" value={data.actionQueue.buckets['4-7']} tone="danger" />
+            <ActionRow to="/orders?age=8-14&status=Pending,Waiting" label="آخر فرصة (8–14 يوماً)" value={data.actionQueue.buckets['8-14']} tone="danger" />
+            {data.actionQueue.byAgent.length > 0 && <div className="flex flex-wrap items-center gap-2 px-1 py-3 text-xs">
+              <span className="text-[var(--color-text-muted)]">حسب الوكيل:</span>
+              {data.actionQueue.byAgent.slice(0, 5).map(([agent, count]) => <span key={agent} className="rounded-full border border-[var(--color-border)] bg-[var(--color-soft)] px-2.5 py-1 font-semibold">{agent} <span className="tabular-nums text-[var(--color-danger)]">{formatNumber(count)}</span></span>)}
+            </div>}
+            <ActionRow to="/tracking?status=others" label="حالات تتبع غير مصنّفة" value={data.trackingStatus.others} tone="warning" />
+            <ActionRow to="/tracking?status=returned" label="مرتجعات في الفترة" value={data.returned} tone="danger" />
           </CardContent>
         </Card>
 

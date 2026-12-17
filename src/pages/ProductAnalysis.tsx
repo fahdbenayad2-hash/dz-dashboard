@@ -78,10 +78,10 @@ function ProductAnalysisView({
   };
 
   const scoreBg = (score: number) => {
-    if (score >= 70) return 'bg-green-100 dark:bg-green-900/30';
-    if (score >= 45) return 'bg-blue-100 dark:bg-blue-900/30';
-    if (score >= 25) return 'bg-yellow-100 dark:bg-yellow-900/30';
-    return 'bg-red-100 dark:bg-red-900/30';
+    if (score >= 70) return 'bg-[var(--color-success)]/15';
+    if (score >= 45) return 'bg-[var(--color-primary)]/15';
+    if (score >= 25) return 'bg-[var(--color-warning)]/15';
+    return 'bg-[var(--color-danger)]/15';
   };
 
   return (

@@ -335,10 +335,10 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
           </div>
 
           <div className="flex-1 min-w-0 space-y-6">
-            <Card className="bg-gradient-to-br from-[var(--color-primary)] to-blue-700 text-white border-none">
+            <Card className="top-product-panel">
               <CardContent className="py-8">
                 <div className="text-center space-y-4">
-                  <p className="text-blue-100 text-lg">السعر الموصى به</p>
+                  <p className="text-lg text-white/75">السعر الموصى به</p>
                   <p className="text-5xl font-bold tabular-nums">
                     {result.recommendedPrice.toLocaleString('ar-DZ')} د.ج
                   </p>
@@ -346,7 +346,7 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                     variant="outline"
                     size="sm"
                     onClick={handleCopy}
-                    className="bg-white/20 text-white border-white/30 hover:bg-white/30"
+                    className="border-white/30 bg-white/15 text-white hover:bg-white/25"
                   >
                     <Copy className="h-4 w-4" />
                     {copied ? 'تم النسخ' : 'نسخ السعر'}
