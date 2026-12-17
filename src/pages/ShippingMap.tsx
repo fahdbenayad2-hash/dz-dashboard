@@ -10,6 +10,10 @@ import { formatCurrency, formatNumber } from '@/lib/utils';
 import { useUrlState } from '@/hooks/useUrlState';
 import { matchesText } from '@/lib/suggest';
 
+// Official NOEST logos (noest-dz.com): light version for dark surfaces, colour version for light ones.
+const LOGO_LIGHT = `${import.meta.env.BASE_URL}brands/noest-light.png`;
+const LOGO_COLOR = `${import.meta.env.BASE_URL}brands/noest-color.png`;
+
 const periods = [
   { key: '7', label: '7 أيام' },
   { key: '30', label: '30 يوماً' },
@@ -268,8 +272,14 @@ function MapStage({ map, metric, onMetric, selected, onSelect, highlight, courie
         </div>
       </div>
 
+      {/* Carrier badge */}
+      <div className="absolute right-3 top-[60px] z-20 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-black/45 px-3 py-2">
+        <img src={LOGO_LIGHT} alt={CARRIER} width={110} height={32} className="h-7 w-auto" />
+        <span className="border-r border-white/15 pr-2.5 text-[10.5px] leading-tight text-white/60">من مستودع<br /><b className="text-white/85">الجزائر العاصمة</b></span>
+      </div>
+
       {courier && (
-        <div className="absolute right-3 top-16 z-20 flex items-center gap-2 rounded-full border border-white/10 bg-black/50 py-1 pe-1 ps-3 text-xs text-white/90">
+        <div className="absolute right-3 top-[118px] z-20 flex items-center gap-2 rounded-full border border-white/10 bg-black/50 py-1 pe-1 ps-3 text-xs text-white/90">
           ولايات المندوب: <b className="max-w-40 truncate">{courier}</b>
           <button type="button" onClick={onClearCourier} aria-label="إلغاء تمييز المندوب" className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/10"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -498,10 +508,10 @@ function FleetPanel({ map, selectedCourier, onCourier, onWilaya, selectedWilaya 
       {/* Company */}
       <div className="border-b border-[var(--color-border)] p-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/25"><Truck className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="font-bold leading-tight"><span dir="ltr" className="tracking-wide">{CARRIER}</span> <span className="text-xs font-medium text-[var(--color-text-muted)]">شركة الشحن</span></p>
-            <p className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]"><Warehouse className="h-3.5 w-3.5" />المستودع: الجزائر العاصمة</p>
+            <img src={LOGO_COLOR} alt={CARRIER} width={150} height={44} className="h-10 w-auto dark:hidden" />
+            <img src={LOGO_LIGHT} alt={CARRIER} width={150} height={44} className="hidden h-10 w-auto dark:block" />
+            <p className="mt-1.5 flex items-center gap-1 text-xs text-[var(--color-text-muted)]"><Truck className="h-3.5 w-3.5" />شركة الشحن · <Warehouse className="h-3.5 w-3.5" />المستودع: الجزائر العاصمة</p>
           </div>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
