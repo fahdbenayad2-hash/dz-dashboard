@@ -3,6 +3,7 @@ import { parseOrderItems, itemDescription } from './orderItems';
 
 import { classifyTrackingStatus } from './status';
 import { clearCache, readCache, writeCache } from './dataCache';
+import { applyBucketPatch, bucketHashes, encodeBucketHeader, type BucketPatch } from './rowBuckets';
 export { classifyTrackingStatus } from './status';
 
 type SheetRows = { c: { v: unknown; f?: string }[] | null }[];
@@ -11,7 +12,24 @@ let pending: Promise<PublishedData> | null = null;
 let validUntil = 0;
 let previous: PublishedData | null = null;
 let stored: Promise<{ data: PublishedData; savedAt: Date } | null> | null = null;
-export function resetDataCache() { pending = null; previous = null; validUntil = 0; stored = null; void clearCache(); }
+// Set after a group update did not rebuild the server's data exactly: the next read asks for everything.
+let bucketsBroken = false;
+export function resetDataCache() { pending = null; previous = null; validUntil = 0; stored = null; bucketsBroken = false; void clearCache(); }
+
+const valuesOf = (row: SheetRows[number]) => row.c?.map(cell => cell?.v) ?? [];
+const hashCache = new WeakMap<SheetRows, string[]>();
+function hashesOf(rows: SheetRows) {
+  let hashes = hashCache.get(rows);
+  if (!hashes) hashCache.set(rows, hashes = bucketHashes(rows.map(valuesOf)));
+  return hashes;
+}
+function applyPatch(current: SheetRows, patch: BucketPatch): SheetRows {
+  if (!patch || !Array.isArray(patch.rows) || !Array.isArray(patch.keep) || typeof patch.hashes !== 'string') throw new Error('Invalid group update');
+  const sent: SheetRows = patch.rows.map(values => ({ c: (values as unknown[]).map(v => ({ v })) }));
+  const rows = applyBucketPatch(current, row => row.c?.[0]?.v, sent, patch.keep);
+  if (hashesOf(rows).join(',') !== patch.hashes) throw new Error('Group update mismatch');
+  return rows;
+}
 
 /** Last copy saved on this device, if any. Also lets the next request ask only for changes. */
 function readStoredData() {
@@ -40,27 +58,15 @@ export async function cachedTracking() {
 export function readPublishedData(): Promise<PublishedData> {
   if (pending && Date.now() < validUntil) return pending;
   validUntil = Infinity;
-  const cached = previous;
-  const headers = new Headers({ 'x-dz-format': 'rows' });
-  if (cached) { headers.set('x-dz-version', cached.generation); headers.set('x-dz-delta', '1'); }
-  const request = fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(180000) })
-    .then(async response => {
-      if (response.status === 204 && cached) return cached;
-      if (!response.ok) throw new Error('Sheet request failed');
-      const data = await response.json();
-      if (!Array.isArray(data.Orders) || !Array.isArray(data.Tracking) || typeof data.generation !== 'string' || typeof data.completedAt !== 'string') throw new Error('Invalid sheet response');
-      if (data.format === 'rows') {
-        const decode = (rows: unknown[][]) => rows.map(row => ({ c: row.map(v => ({ v })) }));
-        data.Orders = decode(data.Orders);
-        data.Tracking = decode(data.Tracking);
-      }
-      if (data.delta) {
-        // Only recently changed rows were sent: lay them over the copy we already hold.
-        if (!cached || cached.generation.split(':')[0] !== data.base) throw new Error('Delta without matching base');
-        return { Orders: mergeRows(data.Orders, cached.Orders), Tracking: mergeRows(data.Tracking, cached.Tracking), generation: data.generation, completedAt: data.completedAt } as PublishedData;
-      }
-      return { Orders: data.Orders, Tracking: data.Tracking, generation: data.generation, completedAt: data.completedAt } as PublishedData;
-    }).then(data => {
+  // The saved copy must be known before asking, or the server sends everything again.
+  const request = readStoredData().then(() => requestData(previous, !bucketsBroken))
+    .catch(async error => {
+      if (!(error instanceof BucketMismatch)) throw error;
+      // The group update did not rebuild the server's data exactly: fetch everything once.
+      bucketsBroken = true;
+      return requestData(previous, false);
+    })
+    .then(data => {
       if (pending === request) {
         if (previous !== data) void writeCache(data);
         previous = data;
@@ -70,6 +76,41 @@ export function readPublishedData(): Promise<PublishedData> {
     }).catch(error => { if (pending === request) pending = null; throw error; });
   pending = request;
   return request;
+}
+
+class BucketMismatch extends Error {}
+
+async function requestData(cached: PublishedData | null, useBuckets: boolean): Promise<PublishedData> {
+  const headers = new Headers({ 'x-dz-format': 'rows' });
+  if (cached) {
+    headers.set('x-dz-version', cached.generation);
+    headers.set('x-dz-delta', '1');
+    if (useBuckets) headers.set('x-dz-buckets', encodeBucketHeader(hashesOf(cached.Orders), hashesOf(cached.Tracking)));
+  }
+  const response = await fetch('/api/data', { headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(180000) });
+  if (response.status === 204 && cached) return cached;
+  if (!response.ok) throw new Error('Sheet request failed');
+  const data = await response.json();
+  if (typeof data.generation !== 'string' || typeof data.completedAt !== 'string') throw new Error('Invalid sheet response');
+  if (data.buckets) {
+    // A new full sync: only the groups of rows that changed were sent.
+    if (!cached) throw new BucketMismatch('Group update without a saved copy');
+    try {
+      return { Orders: applyPatch(cached.Orders, data.Orders), Tracking: applyPatch(cached.Tracking, data.Tracking), generation: data.generation, completedAt: data.completedAt };
+    } catch (error) { throw new BucketMismatch(error instanceof Error ? error.message : 'Group update failed'); }
+  }
+  if (!Array.isArray(data.Orders) || !Array.isArray(data.Tracking)) throw new Error('Invalid sheet response');
+  if (data.format === 'rows') {
+    const decode = (rows: unknown[][]) => rows.map(row => ({ c: row.map(v => ({ v })) }));
+    data.Orders = decode(data.Orders);
+    data.Tracking = decode(data.Tracking);
+  }
+  if (data.delta) {
+    // Only recently changed rows were sent: lay them over the copy we already hold.
+    if (!cached || cached.generation.split(':')[0] !== data.base) throw new Error('Delta without matching base');
+    return { Orders: mergeRows(data.Orders, cached.Orders), Tracking: mergeRows(data.Tracking, cached.Tracking), generation: data.generation, completedAt: data.completedAt };
+  }
+  return { Orders: data.Orders, Tracking: data.Tracking, generation: data.generation, completedAt: data.completedAt };
 }
 /** Newer rows first; later rows with the same order id are dropped (same rule as the server). */
 export function mergeRows(recent: SheetRows, archive: SheetRows): SheetRows {
