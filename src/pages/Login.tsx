@@ -31,11 +31,11 @@ export function Login({ onLogin }: LoginProps) {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[var(--color-bg)]">
+    <div className="flex items-center justify-center min-h-dvh">
       <div className="w-full max-w-sm mx-4">
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-8 shadow-sm">
+        <div className="glass-panel rounded-[32px] p-8">
           <div className="text-center mb-8">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)]/10">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-soft)] ring-1 ring-[var(--color-border)]">
               <Lock className="h-7 w-7 text-[var(--color-primary)]" />
             </div>
             <h1 className="text-xl font-bold text-[var(--color-text)]">منصة ذكاء التجارة</h1>
@@ -49,7 +49,7 @@ export function Login({ onLogin }: LoginProps) {
                 value={password}
                 onChange={e => { setPassword(e.target.value); setError(''); }}
                 placeholder="كلمة المرور"
-                className="flex h-11 w-full rounded-lg border border-[var(--color-border)] bg-transparent px-4 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent pl-10"
+                className="flex h-11 w-full rounded-full border border-[var(--color-border)] bg-[var(--color-soft)] px-4 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent pl-10"
                 aria-label="كلمة المرور"
                 autoComplete="current-password"
                 autoFocus
@@ -71,7 +71,7 @@ export function Login({ onLogin }: LoginProps) {
             <button
               type="submit"
               disabled={!password || busy}
-              className="w-full h-11 rounded-lg bg-[var(--color-primary)] text-white font-medium text-sm hover:bg-[var(--color-primary-dark)] disabled:opacity-50 disabled:pointer-events-none transition-colors"
+              className="w-full h-11 rounded-full bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-sm hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               دخول
             </button>

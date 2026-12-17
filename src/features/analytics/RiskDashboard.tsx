@@ -67,19 +67,19 @@ export function RiskDashboard({ trackingOrders }: RiskDashboardProps) {
             {prediction ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">متوقع الطلبات</p>
                     <p className="text-xl font-bold">{prediction.predictedOrders}</p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">متوقع التوصيل</p>
                     <p className="text-xl font-bold text-[var(--color-success)]">{prediction.predictedDelivered}</p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">متوقع الإرجاع</p>
                     <p className="text-xl font-bold text-[var(--color-danger)]">{prediction.predictedReturned}</p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">متوقع الإيراد</p>
                     <p className="text-xl font-bold text-[var(--color-success)]">{formatCurrency(prediction.predictedRevenue)}</p>
                   </div>
@@ -165,7 +165,7 @@ export function RiskDashboard({ trackingOrders }: RiskDashboardProps) {
           ) : (
             <div className="space-y-3">
               {anomalies.map((a, i) => (
-                <div key={i} className="flex items-start gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                <div key={i} className="flex items-start gap-3 rounded-lg bg-[var(--color-soft)] p-3">
                   <span className="text-lg shrink-0">⚠️</span>
                   <div className="flex-1">
                     <p className="text-sm font-medium">{a.reason}</p>

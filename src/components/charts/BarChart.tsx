@@ -8,6 +8,7 @@ import {
   Tooltip as ChartTooltip,
   Legend,
 } from 'chart.js';
+import { barGradient, chartTheme, glassColor } from './chartTheme';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ChartTitle, ChartTooltip, Legend);
 
@@ -19,15 +20,20 @@ interface BarChartProps {
   horizontal?: boolean;
 }
 
-export function BarChart({ labels, values, title, color = '#378ADD', horizontal }: BarChartProps) {
+export function BarChart({ labels, values, title, color, horizontal }: BarChartProps) {
+  const theme = chartTheme();
+  const fill = glassColor(color);
   const data = {
     labels,
     datasets: [
       {
         data: values,
-        backgroundColor: color,
-        borderRadius: 4,
+        backgroundColor: barGradient(fill, horizontal),
+        hoverBackgroundColor: fill,
+        borderRadius: 10,
         borderSkipped: false,
+        maxBarThickness: 44,
+        categoryPercentage: 0.72,
       },
     ],
   };
@@ -38,16 +44,19 @@ export function BarChart({ labels, values, title, color = '#378ADD', horizontal 
     maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      title: title ? { display: true, text: title, color: '#6B7280', font: { size: 13, family: 'Cairo' } } : undefined,
+      title: title ? { display: true, text: title, color: theme.text, font: { ...theme.font, size: 13 } } : undefined,
+      tooltip: { cornerRadius: 12, padding: 10, titleFont: theme.font, bodyFont: theme.font },
     },
     scales: {
       x: {
-        grid: { display: false },
-        ticks: { color: '#6B7280', font: { size: 11, family: 'Cairo' } },
+        border: { display: false },
+        grid: { display: !!horizontal, color: theme.grid },
+        ticks: { color: theme.text, font: theme.font },
       },
       y: {
-        grid: { color: 'rgba(0,0,0,0.06)' },
-        ticks: { color: '#6B7280', font: { size: 11, family: 'Cairo' } },
+        border: { display: false },
+        grid: { display: !horizontal, color: theme.grid },
+        ticks: { color: theme.text, font: theme.font },
       },
     },
   };

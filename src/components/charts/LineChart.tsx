@@ -10,6 +10,7 @@ import {
   Legend,
   Filler,
 } from 'chart.js';
+import { areaGradient, chartTheme, glassColor } from './chartTheme';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ChartTitle, ChartTooltip, Legend, Filler);
 
@@ -25,22 +26,27 @@ interface LineChartProps {
 }
 
 export function LineChart({ labels, datasets, title }: LineChartProps) {
+  const theme = chartTheme();
   const chartData = {
     labels,
-    datasets: datasets.map((ds, i) => ({
-      label: ds.label,
-      data: ds.data,
-      borderColor: ds.color || (i === 0 ? '#378ADD' : '#1D9E75'),
-      backgroundColor: ds.color
-        ? ds.color + '15'
-        : i === 0 ? '#378ADD15' : '#1D9E7515',
-      fill: true,
-      tension: 0.3,
-      pointRadius: 3,
-      pointHoverRadius: 5,
-      borderWidth: 2,
-      borderDash: ds.borderDash,
-    })),
+    datasets: datasets.map((ds, i) => {
+      const color = glassColor(ds.color, i === 0 ? '#34d399' : '#8b7cf6');
+      return {
+        label: ds.label,
+        data: ds.data,
+        borderColor: color,
+        backgroundColor: areaGradient(color),
+        fill: true,
+        tension: 0.42,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: color,
+        pointHoverBorderColor: theme.surface,
+        pointHoverBorderWidth: 2,
+        borderWidth: 2.5,
+        borderDash: ds.borderDash,
+      };
+    }),
   };
 
   const options = {
@@ -53,25 +59,31 @@ export function LineChart({ labels, datasets, title }: LineChartProps) {
         labels: {
           padding: 16,
           usePointStyle: true,
-          font: { size: 12, family: 'Cairo' },
-          color: '#6B7280',
+          pointStyle: 'circle' as const,
+          boxWidth: 8,
+          boxHeight: 8,
+          font: { ...theme.font, size: 12 },
+          color: theme.text,
         },
       },
       title: title ? {
         display: true,
         text: title,
-        color: '#6B7280',
-        font: { size: 13, family: 'Cairo' },
+        color: theme.text,
+        font: { ...theme.font, size: 13 },
       } : undefined,
+      tooltip: { cornerRadius: 12, padding: 10, titleFont: theme.font, bodyFont: theme.font },
     },
     scales: {
       x: {
+        border: { display: false },
         grid: { display: false },
-        ticks: { color: '#6B7280', font: { size: 11, family: 'Cairo' } },
+        ticks: { color: theme.text, font: theme.font },
       },
       y: {
-        grid: { color: 'rgba(0,0,0,0.06)' },
-        ticks: { color: '#6B7280', font: { size: 11, family: 'Cairo' } },
+        border: { display: false },
+        grid: { color: theme.grid },
+        ticks: { color: theme.text, font: theme.font },
       },
     },
   };

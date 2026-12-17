@@ -49,7 +49,7 @@ export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [checking, setChecking] = useState(true);
   useEffect(() => { clearLegacyTelegramSecrets(); void checkSession().then(value => { setAuthenticated(value); setChecking(false); }); }, []);
-  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => localStorage.getItem('dz-sidebar-collapsed') === 'true');
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(() => localStorage.getItem('dz-sidebar-collapsed') !== 'false');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [dark, setDark] = useState(() => {
     const stored = localStorage.getItem('dz-dark');
@@ -125,7 +125,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
 
   if (loading || trackingLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[var(--color-bg)]">
+      <div className="flex items-center justify-center h-screen">
         <div className="text-center space-y-4">
           <Loader2 className="h-10 w-10 animate-spin text-[var(--color-primary)] mx-auto" />
           <p className="text-sm text-[var(--color-text-muted)]">جاري تحميل البيانات...</p>
@@ -137,7 +137,7 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <div dir="rtl" className="flex min-h-screen bg-[var(--color-bg)]">
+      <div dir="rtl" className="flex min-h-dvh">
         <Sidebar
           desktopCollapsed={desktopSidebarCollapsed}
           mobileOpen={mobileSidebarOpen}
@@ -147,8 +147,8 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
         />
         <div
           className={classNames(
-            'flex-1 flex flex-col min-w-0 overflow-x-hidden transition-all duration-300',
-            desktopSidebarCollapsed ? 'md:mr-20' : 'md:mr-64',
+            'glass-panel m-2 flex min-h-[calc(100dvh-1rem)] min-w-0 flex-1 flex-col overflow-x-clip rounded-[26px] transition-[margin] duration-300 sm:m-3 md:my-4 md:ml-4 md:min-h-[calc(100dvh-2rem)] md:rounded-[32px]',
+            desktopSidebarCollapsed ? 'md:mr-[92px]' : 'md:mr-[272px]',
           )}
         >
           <TopBar
@@ -164,14 +164,14 @@ function AuthenticatedApp({ desktopSidebarCollapsed, setDesktopSidebarCollapsed,
             trackingError={trackingError}
             now={now}
           />
-          <main className="flex-1 overflow-x-hidden p-3 sm:p-4 lg:p-6">
+          <main className="page-enter flex-1 overflow-x-hidden px-3 pb-6 pt-2 sm:px-5 lg:px-7">
             {(ordersError || trackingError) && (
-              <div role="alert" className="mb-6 rounded-xl border border-red-400 bg-red-50 p-4 text-red-900">
+              <div role="alert" className="mb-5 rounded-[20px] border border-[var(--color-danger)]/35 bg-[var(--color-danger)]/12 p-4 text-[var(--color-text)] backdrop-blur-md">
                 <p className="font-semibold">تعذّر تحديث {ordersError && trackingError ? 'الطلبات والتتبع' : ordersError ? 'الطلبات' : 'التتبع'}.</p>
                 <p>{unavailable ? 'البيانات غير متاحة بعد. أعد المحاولة من زر التحديث.' : 'نعرض آخر بيانات مقروءة بنجاح؛ قد تكون قديمة.'}</p>
               </div>
             )}
-            {sync.data[0]?.generation === 'demo-synthetic' && <p role="status" className="mb-4 rounded bg-amber-100 p-3 text-amber-950">نسخة اختبار — بيانات اصطناعية وليست طلبات المتجر</p>}
+            {sync.data[0]?.generation === 'demo-synthetic' && <p role="status" className="glass-pill mb-4 inline-flex items-center gap-2 px-4 py-2 text-sm text-[var(--color-text)]"><span className="h-2 w-2 rounded-full bg-[var(--color-warning)]" aria-hidden="true" /><span>نسخة اختبار — بيانات اصطناعية وليست طلبات المتجر</span></p>}
             {!unavailable && <Suspense fallback={<p role="status">جاري فتح الصفحة...</p>}><Routes>
               <Route path="/" element={<ProtectedRoute><Dashboard orders={orders} trackingOrders={trackingOrders} /></ProtectedRoute>} />
               <Route path="/products" element={<ProtectedRoute><ProductWorkspace trackingOrders={trackingOrders} /></ProtectedRoute>} />

@@ -24,18 +24,18 @@ export function TopBar(props: TopBarProps) {
   const route = getRouteMeta(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-card)]/95 px-3 backdrop-blur sm:px-5 lg:px-6">
+    <header className="sticky top-0 z-20 flex min-h-[84px] items-center justify-between gap-3 rounded-t-[26px] px-3 pb-2 pt-4 sm:px-5 md:rounded-t-[32px] lg:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <button
           onClick={props.onOpenSidebar}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-gray-100 hover:text-[var(--color-text)] dark:hover:bg-gray-800 md:hidden"
+          className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] md:hidden"
           aria-label="فتح القائمة"
         >
           <Menu className="h-5 w-5" />
         </button>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-bold text-[var(--color-text)] sm:text-lg">{route.label}</h1>
-          <p className="hidden truncate text-xs text-[var(--color-text-muted)] lg:block">{route.description}</p>
+          <h1 className="truncate text-xl font-bold tracking-tight text-[var(--color-text)] sm:text-[28px] sm:leading-9">{route.label}</h1>
+          <p className="hidden truncate text-[13px] text-[var(--color-text-muted)] sm:block">{route.description}</p>
         </div>
       </div>
 
@@ -55,13 +55,13 @@ export function TopBar(props: TopBarProps) {
           onClick={props.onRefresh}
           disabled={props.loading}
           aria-label="تحديث البيانات"
-          className="min-h-10 px-2.5 sm:px-3"
+          className="glass-pill h-10 min-h-10 px-3 backdrop-blur-md sm:px-4"
         >
           <RefreshCw className={classNames('h-4 w-4', props.loading && 'animate-spin')} />
           <span className="hidden sm:inline">تحديث</span>
         </Button>
 
-        <Button variant="ghost" size="sm" onClick={props.onToggleDark} aria-label={props.dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'} className="min-h-10 px-2.5">
+        <Button variant="ghost" size="sm" onClick={props.onToggleDark} aria-label={props.dark ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'} className="glass-pill h-10 w-10 min-h-10 px-0 backdrop-blur-md">
           {props.dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>

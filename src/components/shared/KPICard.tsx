@@ -42,7 +42,7 @@ export function KPICard({ icon, label, value, change, changeLabel, color }: KPIC
           )}
         </div>
         <div
-          className="rounded-xl p-3.5 shrink-0"
+          className="rounded-full p-3 shrink-0 ring-1 ring-[var(--color-border)]"
           style={{ backgroundColor: color ? `${color}15` : 'color-mix(in srgb, var(--color-primary) 15%, transparent)' }}
         >
           <div className="flex items-center justify-center" style={{ color: color || 'var(--color-primary)' }}>

@@ -1,39 +1,91 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Glass design system.
+ * Light = frosted white glass over a warm daylight backdrop.
+ * Dark  = smoked glass over a warm evening backdrop (the reference look).
+ * Every surface reads these tokens, so pages keep their markup and logic.
+ */
 @theme {
-  --color-primary: #367bce;
-  --color-primary-dark: #2863ab;
-  --color-success: #1D9E75;
-  --color-warning: #EF9F27;
-  --color-danger: #E24B4A;
-  --color-purple: #7F77DD;
-  --color-bg: #F2F5F9;
-  --color-card: #FFFFFF;
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-text: #1B2B41;
-  --color-text-muted: #6B7280;
-  --color-sidebar: #101D30;
-  --color-sidebar-hover: #1A1D24;
-  --color-sidebar-text: #9CA3AF;
-  --color-sidebar-active: #FFFFFF;
+  --color-primary: #6d5df6;
+  --color-primary-dark: #5646e6;
+  --color-success: #12a37a;
+  --color-warning: #d9891c;
+  --color-danger: #e0484b;
+  --color-purple: #8b7cf6;
+  --color-bg: #ece4dc;
+  --color-card: rgba(255, 255, 255, 0.56);
+  --color-border: rgba(255, 255, 255, 0.72);
+  --color-text: #221a15;
+  --color-text-muted: rgba(34, 26, 21, 0.6);
+  --color-surface: rgba(255, 255, 255, 0.42);
+  --color-soft: rgba(255, 255, 255, 0.46);
+  --color-hover: rgba(255, 255, 255, 0.62);
+  --color-panel: rgba(255, 255, 255, 0.3);
+  --color-panel-border: rgba(255, 255, 255, 0.7);
+  --color-ink: #17120f;
+  --color-sidebar: rgba(255, 255, 255, 0.42);
+  --color-sidebar-hover: rgba(255, 255, 255, 0.6);
+  --color-sidebar-text: rgba(34, 26, 21, 0.62);
+  --color-sidebar-active: #17120f;
+  --color-chart-grid: rgba(34, 26, 21, 0.07);
+  --glass-blur: 22px;
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 18px 40px -24px rgba(60, 38, 22, 0.35);
 }
 
 .dark {
-  --color-bg: #101722;
-  --color-card: #192331;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-text: #F0F0F0;
-  --color-text-muted: #9CA3AF;
+  --color-primary: #9a8cff;
+  --color-primary-dark: #8577f5;
+  --color-success: #34d399;
+  --color-warning: #f5b54a;
+  --color-danger: #f87171;
+  --color-purple: #a78bfa;
+  --color-bg: #1b1512;
+  --color-card: rgba(255, 255, 255, 0.065);
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-text: #f7f2ed;
+  --color-text-muted: rgba(247, 242, 237, 0.6);
+  --color-surface: rgba(255, 255, 255, 0.05);
+  --color-soft: rgba(255, 255, 255, 0.055);
+  --color-hover: rgba(255, 255, 255, 0.09);
+  --color-panel: rgba(62, 50, 43, 0.5);
+  --color-panel-border: rgba(255, 255, 255, 0.12);
+  --color-ink: #0f0c0b;
+  --color-sidebar: rgba(62, 50, 43, 0.55);
+  --color-sidebar-hover: rgba(255, 255, 255, 0.09);
+  --color-sidebar-text: rgba(247, 242, 237, 0.62);
+  --color-sidebar-active: #ffffff;
+  --color-chart-grid: rgba(255, 255, 255, 0.07);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+html {
+  background-color: var(--color-bg);
 }
 
 body {
   font-family: 'Cairo', sans-serif;
-  background-color: var(--color-bg);
+  min-height: 100dvh;
   color: var(--color-text);
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background:
+    radial-gradient(1100px 680px at 12% 8%, rgba(233, 196, 150, 0.75), transparent 62%),
+    radial-gradient(900px 620px at 92% 96%, rgba(196, 150, 120, 0.55), transparent 60%),
+    radial-gradient(760px 520px at 78% 12%, rgba(206, 186, 226, 0.5), transparent 60%),
+    linear-gradient(160deg, #f3ece4 0%, #e6dbd0 55%, #dccdbf 100%);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background:
+    radial-gradient(1100px 680px at 12% 8%, rgba(196, 140, 90, 0.38), transparent 62%),
+    radial-gradient(900px 620px at 92% 96%, rgba(120, 72, 52, 0.5), transparent 60%),
+    radial-gradient(760px 520px at 78% 12%, rgba(130, 100, 170, 0.22), transparent 60%),
+    linear-gradient(160deg, #2c2420 0%, #1d1714 55%, #141010 100%);
+  background-attachment: fixed;
 }
 
 button,
@@ -50,10 +102,79 @@ summary {
   touch-action: manipulation;
 }
 
-.sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(156, 163, 175, 0.35) transparent;
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
+
+/* ---------- Glass primitives ---------- */
+
+.glass {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+}
+
+/* The big frosted board every page sits on. */
+.glass-panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(34px) saturate(150%);
+  backdrop-filter: blur(34px) saturate(150%);
+}
+
+.surface-card {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow: var(--glass-shadow);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms ease, border-color 220ms ease;
+}
+
+/* Cards inside the board are already on glass; skip the second blur pass for speed. */
+.glass-panel .surface-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.surface-card:hover {
+  border-color: color-mix(in srgb, var(--color-border) 60%, var(--color-text) 12%);
+}
+
+/* Pill controls, like the reference's tabs and chips. */
+.glass-pill {
+  border-radius: 999px;
+  background: var(--color-soft);
+  border: 1px solid var(--color-border);
+}
+
+.sidebar-scroll {
+  scrollbar-width: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+main,
+.glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text) 22%, transparent) transparent;
+}
+
+@keyframes glass-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.page-enter > * {
+  animation: glass-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.page-enter > *:nth-child(2) { animation-delay: 40ms; }
+.page-enter > *:nth-child(3) { animation-delay: 80ms; }
+.page-enter > *:nth-child(4) { animation-delay: 120ms; }
+.page-enter > *:nth-child(n + 5) { animation-delay: 160ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -66,35 +187,65 @@ summary {
   }
 }
 
+/* Older browsers without backdrop-filter get solid, readable surfaces. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-panel, .surface-card { background: #f6f1ec; }
+  .dark .glass, .dark .glass-panel, .dark .surface-card { background: #2a221e; }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Dashboard sections ---------- */
+
 /* Keep the date toolbar in document flow at every viewport and zoom level. */
-.period-toolbar { position: static; padding: 16px; box-shadow: none; }
+.period-toolbar { position: static; padding: 14px 16px; }
 .period-layout { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .period-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.period-controls input[type="date"] { width: 145px; min-width: 0; height: 36px; direction: ltr; }
-.period-controls button { min-height: 36px; height: 36px; border-radius: 7px; }
+.period-controls input[type="date"] { width: 145px; min-width: 0; height: 36px; direction: ltr; border-radius: 999px; }
+.period-controls button { min-height: 36px; height: 36px; border-radius: 999px; }
+
 .overview-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.overview-metrics > .surface-card { border-top: 3px solid color-mix(in srgb, var(--color-primary) 50%, var(--color-border)); }
-.overview-metrics > .surface-card:nth-child(2),
-.overview-metrics > .surface-card:nth-child(3) { border-top-color: var(--color-success); }
-.overview-metrics > .surface-card:nth-child(4) { border-top-color: var(--color-warning); }
 .overview-metrics > .surface-card > div { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; gap: 10px; }
-.overview-metrics > .surface-card > div > span:first-child { grid-column: 2; grid-row: 1; width: 36px; height: 36px; border-radius: 8px; }
+.overview-metrics > .surface-card > div > span:first-child { grid-column: 2; grid-row: 1; width: 36px; height: 36px; border-radius: 999px; }
 .overview-metrics > .surface-card > div > span:last-child { grid-column: 1; grid-row: 1; width: 100%; }
+
+/* The first metric is the dark "ink" tile from the reference. */
+.overview-metrics > .surface-card:first-child {
+  background: var(--color-ink);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #f7f2ed;
+  --color-text: #f7f2ed;
+  --color-text-muted: rgba(247, 242, 237, 0.6);
+}
+
 .overview-decisions { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
-.top-product-panel { border-inline-start: 3px solid var(--color-primary); }
-.top-product-panel .text-white\/70 { color: var(--color-text-muted); }
-.top-product-panel .bg-white\/10, .top-product-panel .bg-white\/15 { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
-.top-product-panel svg { color: var(--color-primary); }
+
+/* Hero tile: deep gradient card with a soft glow, like the featured deal. */
+.top-product-panel {
+  position: relative;
+  isolation: isolate;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  --color-text: #ffffff;
+  --color-text-muted: rgba(255, 255, 255, 0.7);
+  background:
+    radial-gradient(120% 90% at 85% 35%, rgba(214, 72, 92, 0.85), transparent 60%),
+    radial-gradient(90% 70% at 10% 100%, rgba(120, 40, 70, 0.7), transparent 70%),
+    linear-gradient(135deg, #1a1216 0%, #2a1219 60%, #3a121c 100%);
+}
+.top-product-panel .bg-white\/10,
+.top-product-panel .bg-white\/15 {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
 input[type="date"] { color-scheme: light; }
 .dark input[type="date"] { color-scheme: dark; }
-.sidebar-scroll { display: flex; flex-direction: column; gap: 14px; }
-.sidebar-scroll > div { margin: 0; }
-.sidebar-scroll a { min-height: 38px; font-size: 13px; }
-.sidebar-scroll a[aria-current="page"] { background: #223c5b; box-shadow: inset -3px 0 #70b6ff; color: #d6eaff; }
+
 @media (max-width: 1100px) {
   .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-decisions { grid-template-columns: minmax(0, 1fr); }
@@ -105,4 +256,17 @@ input[type="date"] { color-scheme: light; }
   .period-controls button { padding-inline: 8px; }
   .overview-metrics { gap: 10px; }
   .overview-metrics > .surface-card { padding: 14px; }
+}
+
+.glass-dialog {
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+}
+
+/* Sticky header fades into the board instead of a hard bar. */
+.glass-panel > header {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 88%, transparent) 0%, color-mix(in srgb, var(--color-bg) 72%, transparent) 78%, color-mix(in srgb, var(--color-bg) 0%, transparent) 100%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }

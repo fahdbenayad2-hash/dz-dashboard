@@ -54,7 +54,7 @@ export function DataHealthIndicator({
         <span className="hidden sm:inline">{label}</span>
       </summary>
 
-      <div className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 text-[var(--color-text)] shadow-lg">
+      <div className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(21rem,calc(100vw-2rem))] glass-dialog rounded-[22px] border border-[var(--color-panel-border)] p-4 text-[var(--color-text)] shadow-2xl">
         <div className="mb-3 flex items-center gap-2">
           <Database className="h-4 w-4 text-[var(--color-primary)]" />
           <p className="text-sm font-bold">تفاصيل مصادر البيانات</p>

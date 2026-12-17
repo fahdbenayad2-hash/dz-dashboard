@@ -63,12 +63,12 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
     <div className="space-y-4">
       <p className="text-xs leading-6 text-[var(--color-text-muted)]">كل منتج داخل السلة محسوب باسمه وكمّيته. عدد الطلبات فريد في الإجمالي؛ قد يظهر الطلب في عدة منتجات. إيراد كل منتج يشمل حصته النسبية من شحن السلة وأي تعديل على مبلغها. الرمز ≥ يعني أن سلة واحدة على الأقل ينقصها سعر سطر، لذلك الرقم حد أدنى موثوق وليس إجمالياً مخمناً.</p>
       {/* Tabs */}
-      <div className="flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-800/50 p-1 w-fit">
+      <div className="flex items-center gap-1 glass-pill p-1 w-fit">
         <button
           onClick={() => setActiveTab('sold')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
             activeTab === 'sold'
-              ? 'bg-white dark:bg-gray-700 text-[var(--color-primary)] shadow-sm'
+              ? 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-sm'
               : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
           }`}
         >
@@ -76,9 +76,9 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
         </button>
         <button
           onClick={() => setActiveTab('pricing')}
-          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
             activeTab === 'pricing'
-              ? 'bg-white dark:bg-gray-700 text-[var(--color-primary)] shadow-sm'
+              ? 'bg-[var(--color-text)] text-[var(--color-bg)] shadow-sm'
               : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
           }`}
         >
@@ -180,7 +180,7 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                     return (
                       <TableRow
                         key={p.name}
-                        className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                        className="cursor-pointer hover:bg-[var(--color-hover)]"
                         onClick={() => { setSelectedProduct(p.name); setActiveTab('pricing'); }}
                       >
                         <TableCell className="font-medium max-w-48 truncate">{p.name}</TableCell>
@@ -221,7 +221,7 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                     className={`w-full text-right rounded-lg p-3 text-sm transition-colors border ${
                       selectedProduct === p.name
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5'
-                        : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800'
+                        : 'border-transparent hover:bg-[var(--color-hover)]'
                     }`}
                   >
                     <p className="font-medium text-[var(--color-text)] break-words">{p.name}</p>
@@ -386,25 +386,25 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
               <Card>
                 <CardHeader><CardTitle>المؤشرات المالية</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">صافي الربح/طلب</p>
                     <p className="text-lg font-bold tabular-nums text-[var(--color-success)]">
                       {formatCurrency(Math.round(result.netProfit))}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">هامش الربح الصافي</p>
                     <p className="text-lg font-bold tabular-nums text-[var(--color-primary)]">
                       {formatPercent(result.netMargin)}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">نقطة التعادل</p>
                     <p className="text-lg font-bold tabular-nums text-[var(--color-warning)]">
                       {formatCurrency(Math.round(result.breakEven))}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div className="rounded-lg bg-[var(--color-soft)] p-3">
                     <p className="text-xs text-[var(--color-text-muted)]">الهامش الإجمالي</p>
                     <p className="text-lg font-bold tabular-nums text-[var(--color-purple)]">
                       {formatPercent(result.grossMargin)}
@@ -440,7 +440,7 @@ export function Products({ trackingOrders }: { trackingOrders: TrackingOrder[] }
                   { label: 'صافي الربح', value: result.netProfit, color: 'var(--color-primary)' },
                   { label: 'هامش الربح', value: null, pct: result.netMargin, color: 'var(--color-warning)' },
                 ].map(item => (
-                  <div key={item.label} className="flex items-center justify-between rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                  <div key={item.label} className="flex items-center justify-between rounded-lg bg-[var(--color-soft)] p-3">
                     <span className="text-xs text-[var(--color-text-muted)]">{item.label}</span>
                     <span className="text-sm font-bold tabular-nums" style={{ color: item.color }}>
                       {item.value != null ? formatCurrency(Math.round(item.value)) : formatPercent(item.pct!)}

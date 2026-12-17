@@ -372,7 +372,7 @@ function ActionRow({ to, label, value, tone }: { to: string; label: string; valu
 
 function CompactMetric({ label, value, tone = 'neutral' }: { label: string; value: string; tone?: 'neutral' | 'success' | 'danger' | 'warning' }) {
   const valueColor = tone === 'success' ? 'text-[var(--color-success)]' : tone === 'danger' ? 'text-[var(--color-danger)]' : tone === 'warning' ? 'text-[var(--color-warning)]' : 'text-[var(--color-text)]';
-  return <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-800/50">
+  return <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-soft)] p-3">
     <p className="truncate text-[11px] text-[var(--color-text-muted)]">{label}</p>
     <p className={`mt-1 truncate text-base font-bold tabular-nums ${valueColor}`}>{value}</p>
   </div>;

@@ -47,7 +47,7 @@ export function DeltaCard({ icon, label, value, change, changeLabel, invertSeman
           )}
         </div>
         <div
-          className="rounded-xl p-3.5 shrink-0"
+          className="rounded-full p-3 shrink-0 ring-1 ring-[var(--color-border)]"
           style={{ backgroundColor: `${color}15` }}
         >
           <div className="flex items-center justify-center" style={{ color }}>

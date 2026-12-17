@@ -12,7 +12,7 @@ export function Badge({ variant = 'default', children, className }: BadgeProps) 
     <span
       className={classNames(
         'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-        variant === 'default' && 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+        variant === 'default' && 'bg-[var(--color-soft)] text-[var(--color-text-muted)] border border-[var(--color-border)]',
         variant === 'success' && 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
         variant === 'danger' && 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
         variant === 'warning' && 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',

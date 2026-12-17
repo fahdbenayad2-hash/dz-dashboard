@@ -247,7 +247,7 @@ function ProductAnalysisView({
           <CardContent>
             <div className="space-y-3">
               {analysis.actionPlan.map((action, i) => (
-                <div key={i} className="flex items-start gap-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 p-3">
+                <div key={i} className="flex items-start gap-3 rounded-lg bg-[var(--color-soft)] p-3">
                   <span
                     className="flex items-center justify-center h-6 w-6 rounded-full text-white text-xs font-bold shrink-0"
                     style={{ backgroundColor: analysis.decisionColor }}
@@ -479,7 +479,7 @@ function ProductAnalysisView({
                   </div>
                 </div>
 
-                <div className="mt-6 p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                <div className="mt-6 p-4 rounded-lg bg-[var(--color-soft)]">
                   <p className="text-sm font-semibold mb-2">التوصيات التنافسية</p>
                   <div className="space-y-2">
                     {competitive.recommendations.map((r, i) => (
@@ -579,7 +579,7 @@ export function ProductAnalysis({ trackingOrders }: { trackingOrders: TrackingOr
             )}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-48 overflow-y-auto p-2 border border-[var(--color-border)] rounded-lg">
               {productList.map(p => (
-                <label key={p} className="flex items-center gap-2 cursor-pointer text-sm p-1.5 rounded hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <label key={p} className="flex items-center gap-2 cursor-pointer text-sm p-1.5 rounded hover:bg-[var(--color-hover)] transition-colors">
                   <input type="checkbox" checked={selectedProducts.includes(p)}
                     onChange={() => handleToggleProduct(p)}
                     className="accent-[var(--color-primary)]"

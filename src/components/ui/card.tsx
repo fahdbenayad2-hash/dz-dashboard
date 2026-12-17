@@ -5,7 +5,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
   return (
     <div
       className={classNames(
-        'surface-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5',
+        'surface-card rounded-[22px] border border-[var(--color-border)] bg-[var(--color-card)] p-5',
         className,
       )}
       {...props}
@@ -25,7 +25,7 @@ export function CardHeader({ className, children, ...props }: HTMLAttributes<HTM
 
 export function CardTitle({ className, children, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={classNames('text-lg font-semibold text-[var(--color-text)]', className)} {...props}>
+    <h3 className={classNames('text-[15px] font-bold tracking-tight text-[var(--color-text)]', className)} {...props}>
       {children}
     </h3>
   );

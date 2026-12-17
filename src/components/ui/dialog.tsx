@@ -54,7 +54,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
     >
       <div
@@ -63,7 +63,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : "تفاصيل"}
         className={classNames(
-          'relative w-full max-w-lg rounded-xl bg-[var(--color-card)] border border-[var(--color-border)] shadow-xl',
+          'glass-dialog relative w-full max-w-lg rounded-[24px] border border-[var(--color-panel-border)] shadow-2xl',
           className,
         )}
       >
@@ -72,7 +72,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
           <button
             aria-label="إغلاق"
             onClick={onClose}
-            className="mr-auto rounded-lg p-1 hover:bg-gray-100 dark:hover:bg-gray-800 text-[var(--color-text-muted)]"
+            className="mr-auto rounded-lg p-1 hover:bg-[var(--color-hover)] text-[var(--color-text-muted)]"
           >
             <X className="h-5 w-5" />
           </button>
